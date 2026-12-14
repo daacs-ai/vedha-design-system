@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>dist equivalence</title>
+<pre id="out">running…</pre>
+<script src="../fixtures.js"></script>
+<script>
+// Renders every fixture chart (and every real/ reply chart) with the source build and then the dist build; the markup must match.
+const load = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src + "?" + Math.random(); s.onload = ok; s.onerror = () => no(src); document.head.appendChild(s); });
+const charts = Object.entries(window.VDS_FIXTURES).filter(([, v]) => v && typeof v === "object" && v.type).map(([k, v]) => [k, v]);
+async function render(prefix) {
+  delete window.VedhaDS; delete window.VedhaPivotTable;
+  for (const f of ["pivot-table.js", "vedha-ds.js", "vedha-ds-reason.js"]) await load(prefix + f);
+  const res = {};
+  for (const [k, c] of charts) {
+    const host = document.body.appendChild(document.createElement("div"));
+    try { window.VedhaDS.ChartView(host, JSON.parse(JSON.stringify(c)), {}); res[k] = host.innerHTML.replace(/\bvds-[a-z]*-?\d+\b/g, "ID"); } catch (e) { res[k] = "THREW " + e.message; }
+    host.remove();
+  }
+  res.__keys = Object.keys(window.VedhaDS).sort().join(",");
+  return res;
+}
+(async () => {
+  const a = await render("../"), b = await render("../dist/");
+  const bad = Object.keys(a).filter((k) => a[k] !== b[k]);
+  document.getElementById("out").textContent = `charts: ${charts.length}\nexports equal: ${a.__keys === b.__keys}\nmismatches: ${bad.length ? bad.join(", ") : "none"}\nthrew: ${Object.entries(a).filter(([, v]) => String(v).startsWith("THREW")).map(([k]) => k).join(", ") || "none"}`;
+  document.title = bad.length ? "FAIL" : "PASS";
+})().catch((e) => { document.getElementById("out").textContent = "error " + e; document.title = "ERROR"; });
+</script>
