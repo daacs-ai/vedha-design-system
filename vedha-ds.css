@@ -240,8 +240,8 @@
    room, so there its words sit left and the chart right. */
 .vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; align-content: start; }
 .vds-trend-card > .vds-trend-text { display: grid; gap: 4px; min-width: 0; }
-.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; align-content: center; }
-@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child { grid-template-columns: minmax(0, 1fr); } }
+.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; align-content: center; }
+@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); } }
 
 /* controls read at 4.5:1 even where the host's muted text is dimmer */
 .vds-seg button, .vds-btn { color: color-mix(in srgb, var(--vds-fg) 80%, var(--vds-surface)); }
