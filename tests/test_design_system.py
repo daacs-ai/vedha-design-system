@@ -146,3 +146,10 @@ def test_a_chart_shows_its_latest_value_large_with_its_standing_and_its_move_ben
     assert "function ValueBlock" in js and "vds-value-n" in js and "chart.change_tone" in js
     assert ".vds-value-n" in css and 'vds-value-delta[data-tone="good"]' in css
     assert "color: var(--vds-fg)" in css.split(".vds-value-n {")[1].split("}")[0]   # the number's colour is constant: only the move is toned
+
+
+def test_the_design_system_ships_the_trend_component_and_documents_it():
+    js, css = (DS / "vedha-ds.js").read_text(), (DS / "vedha-ds.css").read_text()
+    assert "function Trend(" in js and "Trend, mount" in js
+    assert all(c in css for c in (".vds-trend-line", ".vds-trend-grid", ".vds-trend-now", ".vds-trend-out", ".vds-trend-card"))
+    assert "`Trend`" in (DS / "docs" / "README.md").read_text()
