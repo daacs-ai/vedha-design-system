@@ -43,11 +43,11 @@ if (v.last_period) rows.push(Object.assign({ kind: 'last' }, flat(v.last_period)
 ((v.narrative || {}).sections || []).forEach((s, i) => rows.push({ kind: 'story', i: i, key: s.key || null, title: s.title || '', text: s.text || '', steps: (s.steps || []).join(', ') }));
 (v.checks || []).forEach((c, i) => rows.push(Object.assign({ kind: 'check', i: i }, flat(c))));
 (v.panels || []).forEach((p) => {
-rows.push({ kind: 'panel', n: p.n, title: p.title || '', status: p.status || null, finding: p.finding || '', reasoning: p.reasoning || '', because: p.because || '', branch: p.branch || '', });
+rows.push({ kind: 'panel', n: p.n, title: p.title || '', status: p.status || null, finding: p.finding || '', reasoning: p.reasoning || '', because: p.because || '', branch: p.branch || '', layout: p.layout || null, tier: p.tier || null, tiers: p.tiers || null });
 (p.pointers || []).forEach((x, i) => rows.push({ kind: 'pointer', n: p.n, i: i, pk: x.kind || '', title: x.title || '', text: x.text || '', conf: x.confidence || '', note: x.note || '', rj: x.rows && x.rows.length ? JSON.stringify(x.rows) : '' }));
 (p.cards || []).forEach((cd, i) => rows.push({ kind: 'card', n: p.n, i: i, workflow: cd.workflow || '', metric: cd.metric || '',
 shown: cd.shown || '', change: cd.change || null, change_tone: cd.change_tone || '', status: cd.status || null, range: cd.range || null,
-confidence: cd.confidence || null, owner: cd.owner || null, note: cd.note || null }));
+confidence: cd.confidence || null, owner: cd.owner || null, note: cd.note || null, trend: cd.trend ? JSON.stringify(cd.trend) : null, feeds: cd.feeds || null, rolls_up: Array.isArray(cd.rolls_up) ? cd.rolls_up.join(', ') : null }));
 (p.charts || []).forEach((ch, c) => {
 const band = Array.isArray(ch.band) ? ch.band : null;
 rows.push({ kind: 'chart', n: p.n, c: c, role: ch.role || '', model: ch.model ? JSON.stringify(ch.model) : '', legend: ch.legend || '', title: ch.title || '', ctype: ch.kind || ch.insight_type || ch.type || 'line', unit: ch.unit || null, band_lo: band ? band[0] : null, band_hi: band ? band[1] : null, source: ch.source || null, json: JSON.stringify(ch),
@@ -299,14 +299,22 @@ return charts.length ? grid : null;
 function drawPanels(rows) {
 const host = document.getElementById('panels'); host.replaceChildren();
 const panels = rows.filter((r) => r.kind === 'panel').sort((a, b) => a.n - b.n);
+const tiered = panels.some((p) => p.layout === 'tier');
+host.classList.toggle('vd-tiers', tiered);
 panels.forEach((p, k) => {
-const card = el('article', 'vd-card' + (k === 0 ? ' vd-wide' : '')); card.id = 'q' + p.n;
+const card = el('article', 'vd-card' + (k === 0 && !tiered ? ' vd-wide' : '') + (p.layout === 'tier' ? ' vd-tier' : '')); card.id = 'q' + p.n;
+if (p.layout === 'tier') { card.style.setProperty('--tier', String(p.tier - 1)); card.dataset.tier = String(p.tier); }
 card.dataset.source = 'vd'; card.dataset.where = 'kind=panel&n=' + p.n;
+const said = p.reasoning || p.finding || p.because;
+if (p.layout === 'tier') {
+const th = el('div', 'vd-tierhead'); th.append(el('h3', null, p.title)); if (said) th.append(el('span', 'vd-tiersay', said)); card.append(th);
+} else {
 const h = el('div', 'vd-qhead'); h.append(el('span', 'vd-qn', String(p.n)), el('h3', null, p.title));
 if (p.status === 'off range' || p.status === 'in range') h.append(el('span', 'vd-chip ' + (p.status === 'off range' ? 'vd-out' : 'vd-in'), p.status === 'off range' ? 'flagged · off range' : 'in range'));
 card.append(h);
-const said = p.reasoning || p.finding || p.because; if (said) card.append(el('div', 'vd-reason', said));
+if (said) card.append(el('div', 'vd-reason', said));
 if (p.branch && p.branch !== said) card.append(el('div', 'vd-branch', p.branch));
+}
 const ptrs = rows.filter((r) => r.kind === 'pointer' && r.n === p.n).sort((a, b) => a.i - b.i);
 if (ptrs.length && window.VedhaDS && window.VedhaDS.Pointers) { const pb = el('div'); window.VedhaDS.Pointers(pb, ptrs.map((x) => ({ kind: x.pk, title: x.title, text: x.text, confidence: x.conf, note: x.note, rows: x.rj ? JSON.parse(x.rj) : null }))); card.append(pb); }
 const cards = rows.filter((r) => r.kind === 'card' && r.n === p.n).sort((a, b) => a.i - b.i);
@@ -314,13 +322,22 @@ if (cards.length) {
 const kg = el('div', 'vd-kpis'); card.append(kg);
 cards.forEach((cd) => {
 const where = 'kind=card&n=' + p.n + '&i=' + cd.i;
-const kp = el('div', 'vd-kpi' + (/below|above/.test(cd.status || '') ? ' vd-off' : '')); kp.id = 'q' + p.n + '-k' + cd.i;
+const kp = el('div', 'vd-kpi' + (cd.rolls_up ? ' vd-rollup' : '') + (/below|above/.test(cd.status || '') ? ' vd-off' : '')); kp.id = 'q' + p.n + '-k' + cd.i;
 kp.append(el('div', 'vd-label', [cd.workflow, cd.metric].filter(Boolean).join(' \u00b7 ')));
 const v = el('div', 'vd-kpi-v', cd.shown); v.dataset.source = 'vd'; v.dataset.where = where; v.dataset.field = 'shown'; kp.append(v);
 if (cd.change) { const d = el('div', 'vd-kpi-d', cd.change + ' vs prior month'); d.dataset.source = 'vd'; d.dataset.where = where; d.dataset.field = 'change'; if (cd.change_tone) d.dataset.tone = cd.change_tone; kp.append(d); }
 const said2 = [cd.status, cd.range ? 'normal ' + cd.range : null, cd.owner].filter(Boolean).join(' \u00b7 ');
 if (said2) { const st = el('div', 'vd-note', said2); st.dataset.source = 'vd'; st.dataset.where = where; kp.append(st); }
+if (cd.rolls_up) kp.append(el('div', 'vd-note vd-feeds', 'rolls up ' + cd.rolls_up));
+if (cd.feeds) kp.append(el('div', 'vd-note vd-feeds', 'feeds ' + cd.feeds));
 if (cd.note) kp.append(el('div', 'vd-note', cd.note));
+let trendEl = null;
+if (cd.trend && window.VedhaDS && window.VedhaDS.Trend) {
+let tdata = null; try { tdata = typeof cd.trend === 'string' ? JSON.parse(cd.trend) : cd.trend; } catch (e) {  }
+const tr = tdata ? window.VedhaDS.Trend(tdata, { label: cd.metric }) : null;
+if (tr) { tr.dataset.source = 'vd'; tr.dataset.where = where; tr.dataset.field = 'trend'; trendEl = tr; }
+}
+if (trendEl) { const txt = el('div', 'vds-trend-text'); while (kp.firstChild) txt.append(kp.firstChild); kp.classList.add('vds-trend-card'); kp.append(txt, trendEl); }
 kg.append(kp);
 });
 }
