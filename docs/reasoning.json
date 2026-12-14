@@ -1,0 +1,169 @@
+{
+ "_about": "Each field of the engine's run view (views.run_view) and plan view (views.plan_view) is drawn by a component of vedha-ds-reason.js or is declared here as not drawn, with the reason. A new engine field fails tests/test_design_system.py until it is decided.",
+ "run_view": {
+  "title": {
+   "component": "Header"
+  },
+  "subtitle": {
+   "component": "Header"
+  },
+  "badge": {
+   "component": "Header"
+  },
+  "cards": {
+   "component": "Header"
+  },
+  "answer": {
+   "component": "AnswerCard"
+  },
+  "narrative": {
+   "component": "AnswerCard",
+   "how": "its headline only, as the lede"
+  },
+  "next": {
+   "component": "AnswerCard"
+  },
+  "last_period": {
+   "component": "LastTime"
+  },
+  "path": {
+   "component": "Trail"
+  },
+  "panels": {
+   "component": "ThinkingPath",
+   "how": "one step per panel: title, finding, because, reasoning, charts, branch"
+  },
+  "checks": {
+   "component": "Trust"
+  },
+  "checks_line": {
+   "component": "Trust"
+  },
+  "traced": {
+   "component": "Trust"
+  },
+  "ruled_out": {
+   "component": "Trust"
+  },
+  "warnings": {
+   "component": "Trust"
+  },
+  "gaps": {
+   "component": "Trust"
+  },
+  "pins": {
+   "component": "Trust"
+  },
+  "decide": {
+   "component": "DecisionBar"
+  },
+  "stage": {
+   "component": null,
+   "reason": "page chrome: the stage the engine is at"
+  },
+  "stages": {
+   "component": null,
+   "reason": "page chrome"
+  },
+  "plan_id": {
+   "component": null,
+   "reason": "an id the page passes to the engine, never shows"
+  },
+  "version": {
+   "component": null,
+   "reason": "an id the page passes to the engine"
+  },
+  "run_id": {
+   "component": null,
+   "reason": "an id the page passes to the engine"
+  },
+  "period": {
+   "component": null,
+   "reason": "already in the subtitle"
+  },
+  "schema": {
+   "component": null,
+   "reason": "the contract's name: View checks it before drawing"
+  },
+  "kind": {
+   "component": null,
+   "reason": "View chooses RunView or PlanView by it"
+  }
+ },
+ "plan_view": {
+  "title": {
+   "component": "Header"
+  },
+  "subtitle": {
+   "component": "Header"
+  },
+  "badge": {
+   "component": "Header"
+  },
+  "cards": {
+   "component": "Header"
+  },
+  "understood": {
+   "component": "Assumptions"
+  },
+  "changes": {
+   "component": "PlanView",
+   "how": "What changed"
+  },
+  "scope": {
+   "component": "PlanView",
+   "how": "how I read it, and what is not covered"
+  },
+  "chain": {
+   "component": "PlanChain"
+  },
+  "approve": {
+   "component": "PlanView",
+   "how": "a button only when the page gives opts.approve; never on its own"
+  },
+  "status": {
+   "component": "PlanView",
+   "how": "an approved plan has no button"
+  },
+  "inferred": {
+   "component": null,
+   "reason": "each item of understood already says whether it was assumed"
+  },
+  "persona_conflict": {
+   "component": null,
+   "reason": "not drawn yet: needs the engine's wording for the conflict"
+  },
+  "preview": {
+   "component": null,
+   "reason": "not drawn yet: the sketch of the dashboard the plan would deliver"
+  },
+  "reused": {
+   "component": null,
+   "reason": "not drawn yet"
+  },
+  "stage": {
+   "component": null,
+   "reason": "page chrome"
+  },
+  "stages": {
+   "component": null,
+   "reason": "page chrome"
+  },
+  "plan_id": {
+   "component": null,
+   "reason": "an id the page passes to the engine"
+  },
+  "version": {
+   "component": null,
+   "reason": "in the badge and the approve label"
+  },
+  "schema": {
+   "component": null,
+   "reason": "the contract's name: View checks it before drawing"
+  },
+  "kind": {
+   "component": null,
+   "reason": "View chooses RunView or PlanView by it"
+  }
+ }
+}

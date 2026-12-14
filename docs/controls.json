@@ -1,0 +1,29 @@
+{
+  "schema": "vedha.design/1",
+  "note": "The single map from a page control to the PivotSpec field it edits, and from a chart kind to the component that draws it. tests/test_design_system.py fails when the engine's contract grows a field or kind this file does not cover.",
+  "kinds": {
+    "control":  {"component": "PlotControl",  "needs": ["points", "center|band"], "emphasis": "latest point"},
+    "lines":    {"component": "PlotLines",    "needs": ["series"],                "emphasis": "focus series"},
+    "line":     {"component": "PlotLine",     "needs": ["points"],                "emphasis": "latest point"},
+    "bars":     {"component": "PlotBars",     "needs": ["points"],                "emphasis": "alert-status bars"},
+    "funnel":   {"component": "PlotFunnel",   "needs": ["points"],                "emphasis": "alert-status stages"}
+  },
+  "spec_fields": {
+    "metrics":      {"control": "MetricPicker",   "how": "add / remove a metric chip; metrics must share cuts (the engine refuses otherwise and says why)"},
+    "rows":         {"control": "AxisBuilder",    "how": "drag or pick dimensions into Rows; nest with '/', cross with '×'"},
+    "columns":      {"control": "AxisBuilder",    "how": "same builder, Columns well"},
+    "time_columns": {"control": "PeriodsToggle",  "how": "periods across on / off"},
+    "time":         {"control": "RangeControl",   "how": "grain select + start / end month"},
+    "filters":      {"control": "FilterBar",      "how": "one chip per condition; member tick-list from pivot_members"},
+    "totals":       {"control": "TotalsToggle",   "how": "show / hide totals"},
+    "include_parts":{"control": "PartsToggle",    "how": "show a rate's numerator and denominator"},
+    "format":       {"control": "HeatmapToggle",  "how": "none | heatmap"},
+    "version":      {"engine_only": true}
+  },
+  "view_only": {
+    "sort":     {"control": "SortHeader", "how": "client-side, never a pivot call; the engine's order is the reset"},
+    "toggle":   {"control": "ViewSwitch", "how": "Chart | Table over the same chart; the table is the pivot when chart.pivot exists, else the chart's own points"},
+    "expand":   {"control": "RowToggle",  "how": "pivot_expand for a group's remaining members"}
+  },
+  "states": ["loading", "empty", "error", "refused", "capped", "inexact", "settling", "stale"]
+}

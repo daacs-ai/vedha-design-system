@@ -1,0 +1,24 @@
+.pv-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pv-filter { font: inherit; padding: 6px 10px; border: 1px solid var(--vds-line); border-radius: 6px; background: var(--vds-surface); color: var(--vds-fg); min-width: 0; width: 200px; max-width: 100%; }
+.pv-btn { font: inherit; font-size: 12.5px; padding: 6px 10px; border: 1px solid var(--vds-line); border-radius: 6px; background: var(--vds-surface); color: var(--vds-fg); cursor: pointer; }
+.pv-btn:hover, .pv-sort:hover { border-color: var(--vds-accent); color: var(--vds-accent); }
+.pv-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--vds-line); border-radius: 8px; background: var(--vds-surface); }
+.pv { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+.pv th, .pv td { padding: 6px 12px; border-bottom: 1px solid var(--vds-line); white-space: nowrap; }
+.pv thead th { position: sticky; top: 0; background: var(--vds-band); color: var(--vds-muted); font-weight: 500; font-size: 12px; z-index: 2; }
+.pv thead tr:nth-child(2) th { top: 31px; }
+.pv thead tr:nth-child(3) th { top: 62px; }
+.pv thead th.pv-grp { text-align: center; color: var(--vds-fg); border-left: 1px solid var(--vds-line); }
+.pv thead th.pv-leaf { text-align: right; }
+.pv thead th.pv-stub { text-align: left; vertical-align: bottom; color: var(--vds-fg); left: 0; z-index: 3; }
+.pv-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.pv td { text-align: right; font-family: var(--vds-mono); font-size: 12.5px; }
+.pv .pv-tot { background: color-mix(in srgb, var(--vds-band) 60%, var(--vds-surface)); }
+.pv-lab { text-align: left; font-weight: 400; position: sticky; left: 0; background: var(--vds-surface); padding-left: calc(8px + var(--lvl) * 18px) !important; z-index: 1; }
+.pv tr.pv-sub .pv-lab, .pv tr.pv-sub td { font-weight: 600; }
+.pv tr.pv-grand .pv-lab, .pv tr.pv-grand td { font-weight: 600; background: var(--vds-band); }
+.pv-tg { width: 18px; height: 18px; margin-right: 4px; padding: 0; border: 0; background: none; color: var(--vds-muted); cursor: pointer; border-radius: 4px; }
+.pv-sp { display: inline-block; width: 22px; }
+.pv-tg:focus-visible, .pv-sort:focus-visible, .pv-btn:focus-visible, .pv-filter:focus-visible { outline: 2px solid var(--vds-accent); outline-offset: 2px; }
+.pv-notes { color: var(--vds-muted); font-size: 12.5px; margin: 8px 0 0; max-width: 90ch; }
+.pv tr.pv-rest .pv-lab { color: var(--vds-muted); font-style: italic; }
