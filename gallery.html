@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vedha design system</title>
+<link rel="stylesheet" href="vedha-ds.css"><link rel="stylesheet" href="pivot-table.css">
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f4ef; color: #1f1d1a; }
+  body.dark { --color-fg: #ece9e2; --color-fg-muted: #a39e94; --color-panel: #1f1d1a; --color-border-line: #3a372f; background: #14130f; color: #ece9e2; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font-weight: 500; margin: 0; } h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--vds-muted); margin: 0 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 14px; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  p.note { margin: 0; color: var(--vds-muted); font-size: 13px; max-width: 80ch; }
+</style></head><body><main>
+<div><h1>Vedha design system</h1>
+<p class="note">Every card is one <code>ChartView</code> fed one engine chart (<code>vedha.chart/2</code>) from fixtures.js. Press Edit on a card with a pivot to reshape it: the mock engine here refuses a second metric, errors on a weekly grain, and returns nothing for two filters, so those states can be seen.</p>
+<div class="bar"><label><input type="checkbox" id="dark"> Dark</label><label>Latency <select id="lat"><option value="0">none</option><option value="500" selected>0.5 s</option><option value="2500">2.5 s</option></select></label></div></div>
+<section><h2>The thinking: a run</h2><p class="note">The engine's own run view for the won-deals decision (a real run): the answer first, the steps it took and why each led to the next, what it rests on, then the decision, which stays yours. Charts are the evidence inside the steps.</p><div id="run"></div></section>
+<section><h2>The thinking: nothing is ahead, a check failed</h2><p class="note">No option is a different shape, never a recommendation; a failed check and what was not covered sit where the answer is read.</p><div id="none"></div></section>
+<section><h2>The thinking: a plan to approve</h2><p class="note">What the engine understood (assumed marked in words), the order it would think it through, and what each answer would set going. Nothing runs until you approve.</p><div id="plan"></div></section>
+<section><h2>XMR: every rule</h2><p class="note">One series built by the engine's own code that fires rule 2, rule 1, a jump, rule 3 (a new level starts at the jump) and rule 1 again. Each period's limits (dashed), near-limit lines (dotted) and centre follow it as smooth lines, broken at the new level; tick "Moving range" for the jumps. The second card is at phone width.</p><div id="xmr"></div><div id="xmr-narrow" style="max-width:380px;margin-top:14px"></div></section>
+<section><h2>Answer first: KPI tiles</h2><div id="kpis"></div></section>
+<section><h2>Trend: a line chart of the last months, beside a card's words (Atlas cards)</h2><div id="trends" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:10px"></div></section>
+<section><h2>Kinds</h2><div class="grid" id="kinds"></div></section>
+<section><h2>States on a chart</h2><div class="grid" id="chartstates"></div></section>
+<section><h2>States, as components</h2><div class="grid" id="states"></div></section>
+<script src="fixtures.js?v=2"></script><script src="pivot-table.js"></script><script src="vedha-ds.js"></script><script src="vedha-ds-reason.js"></script>
+<script>
+const F = window.VDS_FIXTURES, D = VedhaDS;
+const fields = { metrics: [{ name: "new_acv_usd_by_close", label: "New ACV by close" }, { name: "win_rate_by_close", label: "Win rate by close" }],
+  dimensions: [{ name: "segment", label: "Segment", members: [{ value: "enterprise", label: "Enterprise" }, { value: "mid_market", label: "Mid-market" }, { value: "smb", label: "SMB" }] },
+               { name: "region", label: "Region", members: [{ value: "USA", label: "USA" }, { value: "UK", label: "UK" }] }] };
+const empty = JSON.parse(JSON.stringify(F.pivot_view.view)); empty.rows.nodes = empty.rows.nodes.filter((n) => n.level === 0);
+async function pivot({ spec }) {
+  await new Promise((r) => setTimeout(r, +document.getElementById("lat").value));
+  if (spec.metrics.length > 1) return { kind: "limit", summary: "Those metrics don't share a cut, so they can't sit in one table. Remove one, or ask for it as its own question." };
+  if (spec.time.grain === "weekly") throw new Error("The CI did not answer in time.");
+  const view = (spec.filters || []).length > 1 ? empty : F.pivot_view.view;
+  return { kind: "pivot", details: { view, spec, charts: [F.control, F.lines], data_as_of: "2026-11-16", cached: false } };
+}
+const opts = { pivot, fields, expectAsOf: "2026-11-01" };
+const add = (id, chart, o) => D.ChartView(document.getElementById(id).appendChild(document.createElement("div")), chart, o || opts);
+const reason = { chart: opts, approve: async () => ({ summary: "Approved in this gallery only: nothing ran." }) };
+D.RunView(document.getElementById("run"), F.run_view, reason);
+D.RunView(document.getElementById("none"), F.none_view, { chart: opts });
+D.PlanView(document.getElementById("plan"), F.plan_view, reason);
+D.KpiRow(document.getElementById("kpis"), [{ ...F.control, role: "goal" }, { ...F.settling, role: "goal" }, { ...F.line, role: "goal" }, { ...F.lines, role: "goal" }]);
+
+(function () {
+  const mk = (xs, ys, extra) => {
+    const pts = xs.map((x, i) => ({ x, y: ys[i], shown: "$" + ys[i] + "M", ...(extra && extra[i]) }));
+    const v = ys.filter((y) => y !== null), lo = Math.min(...v), hi = Math.max(...v), step = 10 * Math.ceil((hi - lo) / 30);
+    const ticks = []; for (let t = Math.floor(lo / step) * step; t < hi + step; t += step) ticks.push({ y: t, shown: "$" + t + "M" });
+    return { points: pts, ticks };
+  };
+  const M6 = ["May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026"];
+  const cases = [
+    ["Inside its range", mk(M6, [96, 101, 104, 99, 108, 112])],
+    ["Latest below its range", mk(M6, [100, 98, 101, 95, 90, 70], [{}, {}, {}, {}, {}, { status: "below" }])],
+    ["Above, and one earlier month above", mk(M6, [100, 122, 101, 99, 108, 130], [{}, { status: "above" }, {}, {}, {}, { status: "above" }])],
+    ["Latest month still settling", mk(M6, [96, 101, 104, 99, 108, 112], [{}, {}, {}, {}, {}, { maturity: "in_flight" }])],
+    ["A month with no value is a gap", (() => { const t = mk(M6, [96, 101, 104, 99, 108, 112]); t.points[1] = { x: M6[1], y: null }; return t; })()],
+    ["No ticks given: the axis spans the data", { points: M6.map((x, i) => ({ x, y: [10, 12, 11, 15, 14, 18][i], shown: "$" + [10, 12, 11, 15, 14, 18][i] + "M" })) }],
+    ["One period: not drawn", mk(["Oct 2026"], [100])]];
+  const host = document.getElementById("trends");
+  cases.forEach(([name, trend]) => {
+    const card = document.createElement("article"); card.className = "vds-kpi vds-trend-card";
+    const last = trend.points[trend.points.length - 1];
+    const text = document.createElement("div"); text.className = "vds-trend-text";
+    text.innerHTML = '<h3 class="vds-kpi-title"></h3><p class="vds-kpi-value"></p><p class="vds-kpi-status"></p>';
+    text.children[0].textContent = name; text.children[1].textContent = last.shown; text.children[2].textContent = last.status ? last.status + " its normal range" : "inside its normal range";
+    const t = D.Trend(trend, { label: name });
+    card.append(text, t || Object.assign(document.createElement("p"), { className: "vds-kpi-limits", textContent: "Nothing drawn: fewer than two periods." }));
+    host.append(card);
+  });
+})();
+for (const k of ["control", "lines", "line", "settling", "bars", "funnel"]) add("kinds", F[k]);
+add("xmr", F.signals); add("xmr-narrow", F.signals);
+Promise.all(["base", "nested", "smb", "heat"].map((k) => fetch(`real/live/${k}.json`).then((r) => r.json()))).then(([base, nested, smb, heat]) => {
+  const pick = (spec) => (spec.filters || []).length ? smb : spec.columns ? heat : /\//.test(spec.rows) ? nested : base;
+  const first = { ...base.details.charts[0], pivot: { spec: base.details.spec, base_plan_id: base.details.base_plan_id, exact: true } };
+  add("real", first, { ...opts, pivot: async ({ spec }) => { await new Promise((r) => setTimeout(r, +document.getElementById("lat").value)); return pick(spec); } });
+});
+add("chartstates", F.inexact); add("chartstates", F.unknown); add("chartstates", F.empty);
+const st = document.getElementById("states");
+[["loading", "Loading…"], ["empty", "Nothing matches these settings. Remove a filter or widen the range."],
+ ["error", "The CI did not answer in time."], ["refused", "Those metrics don't share a cut, so they can't sit in one table."],
+ ["capped", "Only the first 200 of 410 rows are listed: narrow the months or add a filter."],
+ ["inexact", "This table shows the parts behind the chart, not the chart's own numbers."], ["stale", "Data is as of 2026-10-31."]]
+  .forEach(([n, t]) => { const w = document.createElement("div"); w.className = "vds-chartview"; w.append(Object.assign(document.createElement("h3"), { className: "vds-title", textContent: n }), D.StateView(n, t)); st.append(w); });
+document.getElementById("dark").onchange = (e) => { document.body.classList.toggle("dark", e.target.checked); document.documentElement.dataset.theme = e.target.checked ? "dark" : "light"; };
+</script></main></body></html>
