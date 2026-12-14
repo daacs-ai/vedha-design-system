@@ -109,6 +109,11 @@ rows.forEach((r) => { const tr = el('tr'); cols.forEach(([f, ff]) => { const td 
 }
 function fillAnswer(rows) {
 const ans = rows.find((r) => r.kind === 'answer') || {};
+const ansKv = document.querySelector('#answer .vd-kv');
+if (ansKv) {   // an answer field the engine did not fill (no lever, owner or check-by) is left out, not shown as a dash
+Array.from(ansKv.children).forEach((d) => { const m = d.querySelector('[data-field]'); const v = m ? ans[m.dataset.field] : null; d.hidden = !!m && (v === null || v === undefined || v === ''); });
+ansKv.hidden = Array.from(ansKv.children).every((d) => d.hidden);
+}
 const unsure = ans.option === null || ans.option === undefined || ans.option === ''
 || String(ans.label || '').toLowerCase() === 'no clear option';
 document.getElementById('answer').classList.toggle('vd-unsure-card', unsure);
