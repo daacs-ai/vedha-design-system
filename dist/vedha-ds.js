@@ -693,9 +693,10 @@ const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${TH}`, widt
 svg.append(sv("line", { class: "vds-trend-grid", x1: TM.l, x2: TW - TM.r, y1: Y(t.y), y2: Y(t.y) }));
 svg.append(sv("text", { class: "vds-trend-axis vds-trend-ylab", x: TM.l - 8, y: Y(t.y), "text-anchor": "end", "dominant-baseline": "central" }, t.shown !== undefined ? t.shown : String(t.y)));
 });
+const roomy = (iw - 2 * IN) / Math.max(pts.length - 1, 1) >= 46;
 pts.forEach((p, i) => {
 const newYear = i > 0 && yearOf(p.x) !== yearOf(pts[i - 1].x);
-svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: TH - 8, "text-anchor": "middle" }, monthOf(p.x) + (i === 0 || newYear ? " " + yearOf(p.x).slice(2) : "")));
+svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: TH - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
 });
 svg.append(sv("path", { class: "vds-trend-line", d: pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.y)}`).join(" ") }));
 const stops = [];
