@@ -10,8 +10,8 @@ and leading/trailing whitespace outside strings, template literals and regexes a
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-JS = ["vedha-ds.js", "vedha-ds-reason.js", "pivot-table.js"]
-CSS = ["vedha-ds.css", "pivot-table.css"]
+JS = ["vedha-ds.js", "vedha-ds-reason.js", "pivot-table.js", "dashboard/vedha-core.js", "dashboard/vedha-core-pivot.js"]
+CSS = ["vedha-ds.css", "pivot-table.css", "dashboard/vedha-core.css"]
 REGEX_AFTER = set("(,=:[!&|?{};") | {None}
 
 
@@ -98,13 +98,14 @@ def main():
     for name in JS:
         p = ROOT / name
         if p.exists():
-            (dist / name).write_text(strip_js(p.read_text()))
+            (dist / pathlib.Path(name).name).write_text(strip_js(p.read_text()))
     for name in CSS:
         p = ROOT / name
         if p.exists():
-            (dist / name).write_text(strip_css(p.read_text()))
+            (dist / pathlib.Path(name).name).write_text(strip_css(p.read_text()))
     for f in sorted(dist.iterdir()):
-        raw = (ROOT / f.name).stat().st_size
+        src = next(ROOT / n for n in JS + CSS if pathlib.Path(n).name == f.name)
+        raw = src.stat().st_size
         print(f"{f.name:22} {raw:>7} -> {f.stat().st_size:>7}")
 
 
