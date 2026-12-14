@@ -381,7 +381,7 @@ let current = 'situation';
 let REVIEW = false;
 function applyStage(stage) {
 document.getElementById('tabs-run').hidden = stage !== 'run';
-const th = document.getElementById('tab-history'); if (th) th.hidden = REVIEW;
+const th = document.getElementById('tab-history'); if (th) th.hidden = true;
 document.getElementById('tabs-plan').hidden = stage !== 'plan';
 document.getElementById('waiting').hidden = stage !== 'plan';
 if (!PAGES[stage].includes(current)) current = PAGES[stage][0];
@@ -433,9 +433,9 @@ if (r.unit) part('Unit', r.unit);
 grid.append(item);
 });
 card.hidden = !seen.size;
-const hd = document.getElementById('model-h'); if (hd) hd.hidden = REVIEW;
-const ex = document.getElementById('how-extra'); if (ex) ex.hidden = REVIEW;
-const tb = document.getElementById('tab-how'); if (tb) tb.textContent = REVIEW ? 'Semantic model' : 'How we know';
+const hd = document.getElementById('model-h'); if (hd) hd.hidden = true;
+const ex = document.getElementById('how-extra'); if (ex) ex.hidden = !card.hidden;
+const tb = document.getElementById('tab-how'); if (tb) tb.textContent = 'Semantic model';
 }
 function render() {
 const d = dash.data('vd');
@@ -443,7 +443,7 @@ if (d.status === 'error' || d.status === 'connect') { document.getElementById('p
 const rows = d.status === 'ok' ? d.data : null;
 const meta = rows ? rows.find((r) => r.kind === 'meta') : null;
 REVIEW = !!(meta && meta.vkind === 'review');
-if (REVIEW && current === 'history') current = 'situation';
+if (current === 'history') current = 'situation';
 applyStage(meta && meta.stage === 'plan' ? 'plan' : 'run');
 fillMarks(rows); fillTables();
 if (!rows) return;
