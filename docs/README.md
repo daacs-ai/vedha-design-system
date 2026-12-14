@@ -68,7 +68,7 @@ Adding a control means adding a spec field first, then a row in `controls.json`;
 - **Axes.** A value axis on the left with three to five round ticks (the engine says them in the metric's own unit, `trend.ticks`) and a faint gridline at each; a month under every point, with the year on the first. Labels are 11px and quiet, the line is the loud thing.
 - **Points.** A dot on every month so each can be pointed at; the latest is larger and filled (hollow while it still settles); a month that was outside its normal range is a triangle in the bad colour. A gap is a gap, never a zero.
 - **Tooltip.** Mouse, touch and focus show the month, the value, and "below / above its normal range" or "still settling"; arrow keys step through the months (the same interaction as `ChartView`).
-- **Layout.** `vds-trend-card` puts the card's words on the left and the chart on the right so the card has no empty half; on a narrow screen it stacks. The chart is drawn at the width it is given, so it grows in width, not in dot size.
+- **Layout.** `vds-trend-card` puts the chart below the card's words, so a row of cards is a grid of equal tiles (four across on a wide screen). A card alone in its row has the room, so its words sit left and the chart right. It stacks on a narrow screen. The chart is drawn at the width it is given, so it grows in width, not in dot size.
 - **Screen reader.** One group labelled with the engine's `trend.words`; the months are reachable by arrow key.
 
 The engine builds `trend` (`reviews._trend_of`): the last six months the run kept, each with its value, how to say it and whether it was outside range, plus `ticks` and `words`. A card with fewer than two months has no `trend`, and the page draws none.

@@ -236,10 +236,12 @@
 .vds-trend-pt { cursor: default; }
 .vds-trend-pt[data-active] .vds-dot { stroke-width: 2.5; }
 .vds-trend:focus-within .vds-trend-svg:focus-visible { outline: 2px solid var(--vds-series1); outline-offset: 2px; border-radius: 4px; }
-/* A card with a trend: its words on the left, the chart on the right, filling the card (stacked on a narrow one). */
-.vds-trend-card, .vd-kpi.vds-trend-card { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; }
-.vds-trend-card > .vds-trend-text, .vd-kpi.vds-trend-card > .vds-trend-text { display: grid; gap: 4px; min-width: 0; align-content: center; }
-@media (max-width: 640px) { .vds-trend-card, .vd-kpi.vds-trend-card { grid-template-columns: minmax(0, 1fr); } }
+/* A card with a trend: its words, then the chart below them, so a row of cards reads as a grid. A card that is alone in its row has
+   room, so there its words sit left and the chart right. */
+.vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; align-content: start; }
+.vds-trend-card > .vds-trend-text { display: grid; gap: 4px; min-width: 0; }
+.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; align-content: center; }
+@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); } }
 
 /* controls read at 4.5:1 even where the host's muted text is dimmer */
 .vds-seg button, .vds-btn { color: color-mix(in srgb, var(--vds-fg) 80%, var(--vds-surface)); }
