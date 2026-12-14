@@ -1,0 +1,14 @@
+{
+  "name": "vedha-design-system",
+  "version": "0.1.0",
+  "description": "The page side of Vedha's vedha.chart/2: ChartView, the pivot table and their styles. Plain browser scripts, no dependencies.",
+  "keywords": ["vedha", "design-system", "charts", "dashboard"],
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "git+https://github.com/daacs-ai/vedha-design-system.git" },
+  "files": ["dist/", "README.md"],
+  "unpkg": "dist/vedha-ds.js",
+  "jsdelivr": "dist/vedha-ds.js",
+  "scripts": {
+    "build": "python3 tools/build_dist.py"
+  }
+}
