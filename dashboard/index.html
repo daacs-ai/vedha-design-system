@@ -1,0 +1,160 @@
+<div class="vd" id="vd">
+  <header class="vd-head" id="top">
+    <h1 class="vd-title" data-source="vd" data-where="kind=meta" data-field="title">—</h1>
+    <div class="vd-sub"><span data-source="vd" data-where="kind=meta" data-field="subtitle">—</span> · <span data-source="vd" data-where="kind=meta" data-field="badge">—</span></div>
+  </header>
+  <nav class="vd-tabs" id="tabs-run" aria-label="Pages">
+    <button class="vd-tab" id="tab-situation" data-page="situation">This period</button>
+    <button class="vd-tab" id="tab-history" data-page="history">Every period</button>
+    <button class="vd-tab" id="tab-how" data-page="how">How we know</button>
+  </nav>
+  <nav class="vd-tabs" id="tabs-plan" aria-label="Plan" hidden>
+    <button class="vd-tab" id="tab-scope" data-page="scope">Scope</button>
+    <button class="vd-tab" id="tab-chain" data-page="chain">Chain of thought</button>
+    <button class="vd-tab" id="tab-preview" data-page="preview">Preview</button>
+  </nav>
+
+  <section class="vd-page" id="situation" aria-label="This period">
+    <article class="vd-card vd-answer" id="answer">
+      <div class="vd-label">Answer · <span data-source="vd" data-where="kind=meta" data-field="period">—</span></div>
+      <div class="vd-option" data-source="vd" data-where="kind=answer" data-field="option">—</div>
+      <div data-source="vd" data-where="kind=meta" data-field="headline">—</div>
+      <div class="vd-kv">
+        <div><span class="vd-label">Lever</span><span data-source="vd" data-where="kind=answer" data-field="lever">—</span></div>
+        <div><span class="vd-label">Owner</span><span data-source="vd" data-where="kind=answer" data-field="owner">—</span></div>
+        <div><span class="vd-label">What to watch</span><span data-source="vd" data-where="kind=answer" data-field="watch">—</span></div>
+        <div><span class="vd-label">Check by</span><span data-source="vd" data-where="kind=answer" data-field="check_by">—</span></div>
+      </div>
+      <div class="vd-checkline" id="checkline" data-source="vd_checks"></div>
+      <div class="vd-unsure" id="unsure" hidden>The evidence doesn't point to one of these options. Nothing here is a recommendation.</div>
+      <div id="options-wrap"><div class="vd-label">The options in your plan</div><div class="vd-options" id="options" data-source="vd_options"></div></div>
+      <div class="vd-note" id="decide-note">The call is yours.</div>
+    </article>
+
+    <article class="vd-card" id="last-period" hidden>
+      <h2>Last period</h2>
+      <div class="vd-kv" id="last-kv" data-source="vd" data-where="kind=last"></div>
+    </article>
+
+    <div class="vd-pathstrip" id="path" data-source="vd_path" aria-label="How the questions ran"></div>
+    <div id="legend" class="vd-note" hidden></div>
+    <div class="vd-panels" id="panels" data-source="vd"></div>
+    <article class="vd-card" id="causes" hidden>
+      <div class="vd-qhead"><span class="vd-qn" id="causes-n">4</span><h3>Cause, by altitude</h3><span class="vd-note">only what's off its range</span></div>
+      <div id="causes-body"></div>
+    </article>
+    <div id="covers" hidden></div>
+    <article class="vd-card vd-overall" id="overall" hidden>
+      <h2>Overall</h2>
+      <div class="vd-overall-body" id="overall-body" data-source="vd"></div>
+    </article>
+    <article class="vd-card" id="ask" hidden>
+      <h2>Ask further</h2>
+      <div id="ask-body"></div>
+    </article>
+    <div class="vd-note" id="next-note" data-source="vd" data-where="kind=meta" data-field="next">—</div>
+  </section>
+
+  <section class="vd-page" id="history" aria-label="Every period" hidden>
+    <article class="vd-card" id="history-card"><h2>Every period of this plan</h2>
+      <table class="vd-table" data-source="vd_history" data-row-key="i" data-empty="This is the plan's first period.">
+        <thead><tr><th data-field="period">Period</th><th data-field="option">What it pointed to</th><th data-field="decided">Decided</th><th data-field="outcome">Did it work</th></tr></thead><tbody></tbody>
+      </table>
+    </article>
+  </section>
+
+  <section class="vd-page" id="how" aria-label="How we know" hidden>
+    <div id="model-covers" hidden></div>
+    <article class="vd-card" id="model-card" hidden>
+      <h2 id="model-h">The model behind these numbers</h2>
+      <div id="model-body"></div>
+    </article>
+    <div id="how-extra">
+    <div class="vd-grid">
+      <article class="vd-card" id="pins"><h3>What the numbers mean</h3>
+        <table class="vd-table" data-source="vd_pins" data-row-key="i"><thead><tr><th data-field="measure">Measure</th><th data-field="who">Who</th><th data-field="when">When</th><th data-field="compared_with">Compared with</th></tr></thead><tbody></tbody></table></article>
+      <article class="vd-card" id="checks"><h3>What was checked</h3>
+        <table class="vd-table" data-source="vd_checks" data-row-key="i"><thead><tr><th data-field="name">Check</th><th data-field="status" data-format="status">Result</th></tr></thead><tbody></tbody></table>
+        <div class="vd-note" data-source="vd" data-where="kind=meta" data-field="traced">—</div></article>
+      <article class="vd-card" id="ruled"><h3>Ruled out</h3>
+        <table class="vd-table" data-source="vd_ruled" data-row-key="i" data-empty="Nothing was ruled out."><thead><tr><th data-field="text">What</th></tr></thead><tbody></tbody></table></article>
+      <article class="vd-card" id="gaps"><h3>Not covered</h3>
+        <table class="vd-table" data-source="vd_gaps" data-row-key="i" data-empty="No gaps reported."><thead><tr><th data-field="text">What</th></tr></thead><tbody></tbody></table></article>
+    </div>
+    <div class="vd-note">Data as of <span data-source="vd" data-where="kind=meta" data-field="data_as_of" data-format="date">—</span> · <span data-source="vd" data-where="kind=meta" data-field="refreshed">—</span></div>
+    </div>
+  </section>
+
+  <section class="vd-page" id="scope" aria-label="Scope" hidden>
+    <article class="vd-card">
+      <h2>What this plan decides</h2>
+      <div data-source="vd" data-where="kind=meta" data-field="decision">&#8212;</div>
+      <div><span class="vd-label">The options</span><div class="vd-options" id="plan-options"></div></div>
+    </article>
+    <article class="vd-card">
+      <h2>The slice of the business</h2>
+      <div class="vd-tree" id="tree"></div>
+      <div class="vd-note">Ties out: <span data-source="vd" data-where="kind=meta" data-field="tie_out">&#8212;</span></div>
+    </article>
+    <div class="vd-grid">
+      <article class="vd-card"><h3>How it is read</h3>
+        <div class="vd-kv">
+          <div><span class="vd-label">Period</span><span data-source="vd" data-where="kind=meta" data-field="read_period">&#8212;</span></div>
+          <div><span class="vd-label">Compared with</span><span data-source="vd" data-where="kind=meta" data-field="compared_with">&#8212;</span></div>
+          <div><span class="vd-label">Its normal</span><span data-source="vd" data-where="kind=meta" data-field="normal_note">&#8212;</span></div>
+        </div>
+        <div><span class="vd-label">Checked before it runs</span><div class="vd-checkline" id="pchecks"></div></div>
+      </article>
+      <article class="vd-card"><h3>It can be cut by</h3>
+        <table class="vd-table" data-source="vd_cut" data-row-key="i" data-empty="No cuts were listed.">
+          <thead><tr><th data-field="label">Dimension</th><th data-field="added" data-format="added">Source</th></tr></thead><tbody></tbody>
+        </table></article>
+    </div>
+    <article class="vd-card"><h3>Not covered</h3>
+      <table class="vd-table" data-source="vd_nc" data-row-key="i" data-empty="Nothing was excluded.">
+        <thead><tr><th data-field="label">What</th><th data-field="why">Why</th></tr></thead><tbody></tbody>
+      </table></article>
+  </section>
+
+  <section class="vd-page" id="chain" aria-label="Chain of thought" hidden>
+    <div id="chain-list" class="vd-page"></div>
+    <article class="vd-card"><h3>Where it stops</h3>
+      <div data-source="vd" data-where="kind=meta" data-field="stop_rule">&#8212;</div></article>
+    <article class="vd-card"><h3>What the answers point to</h3>
+      <table class="vd-table" data-source="vd_ato" data-row-key="i" data-empty="No answer map yet.">
+        <thead><tr><th data-field="if">If the answers show</th><th data-field="option">Then</th><th data-field="owner">Owner</th></tr></thead><tbody></tbody>
+      </table></article>
+  </section>
+
+  <section class="vd-page" id="preview" aria-label="Preview" hidden>
+    <article class="vd-card">
+      <h2 data-source="vd" data-where="kind=meta" data-field="preview_title">&#8212;</h2>
+      <div class="vd-note">A wireframe of the output. The plan has not run, so there are no numbers.</div>
+      <div><span class="vd-label">Delivered as</span><div class="vd-options" id="deliv"></div></div>
+    </article>
+    <article class="vd-card vd-answer">
+      <div class="vd-label">Answer &#183; <span data-source="vd" data-where="kind=meta" data-field="period">&#8212;</span></div>
+      <div class="vd-options" id="afields"></div>
+      <div class="vd-note"><span data-source="vd" data-where="kind=meta" data-field="last_label">&#8212;</span> sits beside it, once there is one.</div>
+    </article>
+    <article class="vd-card"><h3>One section per question</h3>
+      <table class="vd-table" data-source="vd_pvsec" data-row-key="i" data-empty="No sections yet.">
+        <thead><tr><th data-field="n">#</th><th data-field="title">Question</th><th data-field="visual">Its visual</th></tr></thead><tbody></tbody>
+      </table></article>
+  </section>
+
+  <div class="vd-waiting" id="waiting" hidden><span data-source="vd" data-where="kind=meta" data-field="next">&#8212;</span></div>
+</div>
+<script>
+(function () {
+  var B = "https://cdn.jsdelivr.net/npm/vedha-design-system@0.2.0/dist/";
+  ["vedha-core.css", "pivot-table.css", "vedha-ds.css"].forEach(function (f) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = B + f; document.head.appendChild(l); });
+  var queue = ["pivot-table.js", "vedha-ds.js", "vedha-core-pivot.js", "vedha-core.js"];
+  (function next() {
+    var f = queue.shift(); if (!f) return;
+    var s = document.createElement("script"); s.src = B + f; s.onload = next;
+    s.onerror = function () { var m = document.createElement("p"); m.textContent = "This page could not load its design files. Reload it, or ask again in the conversation."; (document.getElementById("dash-root") || document.body).appendChild(m); };
+    document.head.appendChild(s);
+  })();
+})();
+</script>
