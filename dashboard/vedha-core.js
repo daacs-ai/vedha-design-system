@@ -282,7 +282,7 @@ if (ch.role && ch.role !== lastRole) { lastRole = ch.role; const rl = el('div', 
 const card = ch.json ? pivotCard(ch, n) : null;
 if (card) { if (ch.role === 'goal') card.style.gridColumn = '1 / -1'; grid.append(card); return; }
 const key = n + '.' + ch.c;
-const wrap = el('div', 'vd-chartwrap'), top = el('div', 'vd-charttop');
+const wrap = el('div', 'vd-chartwrap'), top = el('div', 'vd-charttop'); if (ch.role === 'goal') wrap.style.gridColumn = '1 / -1';
 top.append(el('div', 'vd-chart-t', ch.title));
 const pts = rows.filter((r) => r.kind === 'point' && r.n === n && r.c === ch.c);
 const box = el('div', 'vd-chart'); box.id = 'q' + n + '-c' + ch.c; box.dataset.height = height;
