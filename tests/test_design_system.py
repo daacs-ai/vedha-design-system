@@ -153,3 +153,11 @@ def test_the_design_system_ships_the_trend_component_and_documents_it():
     assert "function Trend(" in js and "Trend, mount" in js
     assert all(c in css for c in (".vds-trend-line", ".vds-trend-grid", ".vds-trend-now", ".vds-trend-out", ".vds-trend-card"))
     assert "`Trend`" in (DS / "docs" / "README.md").read_text()
+
+
+def test_the_semantic_model_view_also_reads_a_cards_model():
+    js = (DS / "dashboard" / "vedha-core.js").read_text()
+    loader, fill = js.split("function fillModel")[0], js.split("function fillModel")[1].split("function render")[0]
+    assert "model: cd.model ? JSON.stringify(cd.model)" in loader        # a card's model reaches its row
+    assert "r.kind === 'card'" in fill and "r.workflow" in fill          # and fills the same cards a chart's does
+    assert "innerHTML" not in fill

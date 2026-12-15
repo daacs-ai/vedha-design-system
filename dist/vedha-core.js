@@ -47,7 +47,7 @@ rows.push({ kind: 'panel', n: p.n, title: p.title || '', status: p.status || nul
 (p.pointers || []).forEach((x, i) => rows.push({ kind: 'pointer', n: p.n, i: i, pk: x.kind || '', title: x.title || '', text: x.text || '', conf: x.confidence || '', note: x.note || '', rj: x.rows && x.rows.length ? JSON.stringify(x.rows) : '' }));
 (p.cards || []).forEach((cd, i) => rows.push({ kind: 'card', n: p.n, i: i, workflow: cd.workflow || '', metric: cd.metric || '',
 shown: cd.shown || '', change: cd.change || null, change_tone: cd.change_tone || '', status: cd.status || null, range: cd.range || null,
-confidence: cd.confidence || null, owner: cd.owner || null, note: cd.note || null, trend: cd.trend ? JSON.stringify(cd.trend) : null, feeds: cd.feeds || null, rolls_up: Array.isArray(cd.rolls_up) ? cd.rolls_up.join(', ') : null }));
+confidence: cd.confidence || null, owner: cd.owner || null, note: cd.note || null, trend: cd.trend ? JSON.stringify(cd.trend) : null, feeds: cd.feeds || null, model: cd.model ? JSON.stringify(cd.model) : '', rolls_up: Array.isArray(cd.rolls_up) ? cd.rolls_up.join(', ') : null }));
 (p.charts || []).forEach((ch, c) => {
 const band = Array.isArray(ch.band) ? ch.band : null;
 rows.push({ kind: 'chart', n: p.n, c: c, role: ch.role || '', model: ch.model ? JSON.stringify(ch.model) : '', legend: ch.legend || '', title: ch.title || '', ctype: ch.kind || ch.insight_type || ch.type || 'line', unit: ch.unit || null, band_lo: band ? band[0] : null, band_hi: band ? band[1] : null, source: ch.source || null, json: JSON.stringify(ch),
@@ -440,14 +440,16 @@ const cv = document.getElementById('model-covers');
 if (cv) { const list = REVIEW ? rows.filter((r) => r.kind === 'cover').sort((a, b) => a.i - b.i) : []; cv.hidden = !list.length; if (window.VedhaDS && window.VedhaDS.CoversNote) window.VedhaDS.CoversNote(cv, list); }
 const titles = {}; rows.filter((r) => r.kind === 'panel').forEach((p) => { titles[p.n] = p.title; });
 const seen = new Set(); let grid = null, lastN = null;
-rows.filter((r) => r.kind === 'chart' && r.model).forEach((r) => {
+rows.filter((r) => (r.kind === 'chart' || r.kind === 'card') && r.model).forEach((r) => {
+const isCard = r.kind === 'card', name = isCard ? r.metric : r.title;
 let m; try { m = JSON.parse(r.model); } catch (e) { return; }
-if (!m || !(m.definition || (m.dimensions || []).length) || seen.has(r.title)) return;
-seen.add(r.title);
+if (!m || !(m.definition || (m.dimensions || []).length) || seen.has(name)) return;
+seen.add(name);
 if (r.n !== lastN) { lastN = r.n; if (titles[r.n]) body.append(el('h3', 'vd-modelalt', 'What ' + titles[r.n] + ' is measured by')); grid = el('div', 'vd-modelgrid'); body.append(grid); }
 const item = el('div', 'vd-mcard');
-if (r.role) item.append(el('div', 'vd-mrole', r.role === 'goal' ? 'Goal' : r.role === 'driver' ? 'Driver' : r.role));
-item.append(el('div', 'vd-modelname', String(r.title).replace(/ \u00b7 .*$/, '')));
+if (isCard && r.workflow) item.append(el('div', 'vd-mrole', r.workflow));
+else if (r.role) item.append(el('div', 'vd-mrole', r.role === 'goal' ? 'Goal' : r.role === 'driver' ? 'Driver' : r.role));
+item.append(el('div', 'vd-modelname', String(name).replace(/ \u00b7 .*$/, '')));
 const part = (k, v) => { item.append(el('div', 'vd-mk', k)); item.append(el('div', 'vd-mv' + (v ? '' : ' vd-none'), v || 'None listed')); };
 if (m.definition) part('Definition', m.definition);
 part('Dimensions', (m.dimensions || []).join(', '));
