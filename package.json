@@ -1,6 +1,6 @@
 {
   "name": "vedha-design-system",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "The page side of Vedha's vedha.chart/2: ChartView, the pivot table, the dashboard page's own script and their styles. Plain browser scripts, no dependencies.",
   "keywords": [
     "vedha",
