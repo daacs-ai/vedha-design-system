@@ -424,8 +424,9 @@
       const w = slot.clientWidth || host.clientWidth;
       fit(w > 0 ? w : 640, chart.zoom, 0);
       if (fill && w > 0) {   // the slot is at least its natural height; what it is given beyond that is the spare room
-        slot.style.minHeight = HN + "px";
-        fit(w, chart.zoom, slot.clientHeight);
+        const k = Math.min(1, w / W);   // a card narrower than the drawing's minimum shows it scaled down, and its box with it
+        slot.style.minHeight = Math.round(HN * k) + "px";
+        fit(w, chart.zoom, slot.clientHeight / k);
       }
       M.r = xmr && W >= 560 ? 108 : 14;
       const res = build();
@@ -833,27 +834,32 @@
   // Trend: a plain line chart of a metric over a few months. Value axis (round ticks, gridlines) on the left, a month under every
   // point, a dot on every month, the latest one emphasised, a month outside its normal range in the bad colour. Hover, touch or
   // arrow keys show a tooltip (month, value, and where it sits). Drawn at the width it is shown at, so dots stay dots.
+  // TH is its natural height at the narrowest; wider, it is 0.42 of the width up to 300, so a wide card gets a taller chart and not a
+  // long flat one. Its box is at least that, and takes whatever height the card has to spare (a taller neighbour in the row).
   const TH = 168, TM = { l: 46, r: 12, t: 12, b: 26 }, TMIN = 220;
+  const trendH = (tw) => Math.max(TH, Math.min(300, Math.round(tw * 0.42)));
   const monthOf = (x) => String(x).split(" ")[0];
   const yearOf = (x) => String(x).split(" ")[1] || "";
-  function trendSvg(trend, pts, TW) {
+  function trendSvg(trend, pts, TW, th) {
     const ys = pts.map((p) => p.y);
     const ticks = ((trend && trend.ticks) || []).filter((t) => fin(t.y));
     let lo = Math.min(...ys, ...ticks.map((t) => t.y)), hi = Math.max(...ys, ...ticks.map((t) => t.y));
     if (lo === hi) { lo -= 1; hi += 1; }
-    const iw = TW - TM.l - TM.r, ih = TH - TM.t - TM.b;
+    const iw = TW - TM.l - TM.r, ih = th - TM.t - TM.b;
     const IN = 18;   // the first and last month sit inside the axes, not on them
     const X = (i) => TM.l + IN + (pts.length === 1 ? (iw - 2 * IN) / 2 : (i * (iw - 2 * IN)) / (pts.length - 1));
     const Y = (v) => TM.t + (1 - (v - lo) / (hi - lo)) * ih;
-    const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${TH}`, width: TW, height: TH, focusable: "false" });
+    const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${th}`, width: TW, height: th, focusable: "false" });
     (ticks.length ? ticks : [{ y: lo, shown: String(lo) }, { y: hi, shown: String(hi) }]).forEach((t) => {
       svg.append(sv("line", { class: "vds-trend-grid", x1: TM.l, x2: TW - TM.r, y1: Y(t.y), y2: Y(t.y) }));
       svg.append(sv("text", { class: "vds-trend-axis vds-trend-ylab", x: TM.l - 8, y: Y(t.y), "text-anchor": "end", "dominant-baseline": "central" }, t.shown !== undefined ? t.shown : String(t.y)));
     });
     const roomy = (iw - 2 * IN) / Math.max(pts.length - 1, 1) >= 46;   // the year only where a label has room for it; the tooltip always says it
+    const gap = pts.length > 1 ? (iw - 2 * IN) / (pts.length - 1) : iw, every = Math.max(1, Math.ceil(32 / gap));   // a label needs about 32px: in a narrow card every second or third month is named, the latest always
     pts.forEach((p, i) => {
+      if ((pts.length - 1 - i) % every) return;
       const newYear = i > 0 && yearOf(p.x) !== yearOf(pts[i - 1].x);
-      svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: TH - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
+      svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: th - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
     });
     svg.append(sv("path", { class: "vds-trend-line", d: pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.y)}`).join(" ") }));
     const stops = [];
@@ -875,12 +881,14 @@
     const said = (trend && trend.words) || `${first.shown !== undefined ? first.shown : first.y} in ${first.x} to ${last.shown !== undefined ? last.shown : last.y} in ${last.x}`;
     const label = `${(opts && opts.label) ? opts.label + ": " : ""}${said}`;
     const fig = el("figure", { class: "vds-trend", role: "group", "aria-label": label });
-    let drawn = 0;
+    let drawnW = 0, drawnH = 0;
     const draw = (w) => {
-      const tw = Math.max(TMIN, Math.round(w));
-      if (tw === drawn) return;
-      drawn = tw;
-      const { svg, stops } = trendSvg(trend, pts, tw);
+      const tw = Math.max(TMIN, Math.round(w)), k = Math.min(1, w / tw), nat = trendH(tw);   // k: narrower than the minimum, shown scaled down
+      fig.style.minHeight = Math.round(nat * k) + "px";
+      const room = fig.clientHeight / k, th = room > nat ? Math.min(520, Math.round(room)) : nat;
+      if (tw === drawnW && th === drawnH) return;
+      drawnW = tw; drawnH = th;
+      const { svg, stops } = trendSvg(trend, pts, tw, th);
       const old = fig.querySelector(".vds-trend-svg");
       if (old) old.replaceWith(svg); else fig.prepend(svg);
       Interactive(fig, svg, [stops], label);

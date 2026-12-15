@@ -231,7 +231,9 @@
 /* Trend: a word-sized line under a card's value. Colour is the system's own: the line the first series, the band a trace of the text
    colour, a period outside its normal the bad colour as a triangle. The aspect is kept (width 100%, height auto) so the dots stay round. */
 .vds-trend { margin: 0; padding: 0; display: block; min-width: 0; position: relative; }
-.vds-trend-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+/* drawn to its box, one unit to a pixel: the box is at least its natural height (set by the script), and the drawing is absolute, so
+   a taller drawing never pushes its own box */
+.vds-trend-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .vds-trend-grid { stroke: var(--vds-line); stroke-width: 1; shape-rendering: crispEdges; }
 .vds-trend-axis { fill: var(--vds-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .vds-trend-line { fill: none; stroke: var(--vds-series1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -246,10 +248,10 @@
 .vds-trend:focus-within .vds-trend-svg:focus-visible { outline: 2px solid var(--vds-series1); outline-offset: 2px; border-radius: 4px; }
 /* A card with a trend: its words, then the chart below them, so a row of cards reads as a grid. A card that is alone in its row has
    room, so there its words sit left and the chart right. */
-.vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; align-content: start; }
+.vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; grid-template-rows: auto 1fr; }   /* the chart takes the card's spare height */
 .vds-trend-card > .vds-trend-text { display: grid; gap: 4px; min-width: 0; }
-.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; align-content: center; }
-@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); } }
+.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; grid-template-rows: auto; align-items: center; align-content: center; }
+@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: stretch; align-content: stretch; } }
 
 /* controls read at 4.5:1 even where the host's muted text is dimmer */
 .vds-seg button, .vds-btn { color: color-mix(in srgb, var(--vds-fg) 80%, var(--vds-surface)); }
