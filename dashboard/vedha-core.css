@@ -11,3 +11,6 @@
 .vd-tiersay { font-weight: var(--cds-font-weight-medium); }
 .vd-feeds { color: var(--color-fg-muted); font-style: italic; }
 .vd-kpi.vd-rollup { grid-column: 1 / -1; }
+/* Outside Atlas (vd-tiers) a panel's KPI cards, which can carry a trend line, are two across at most; Atlas keeps its four-up bands */
+.vd-panels:not(.vd-tiers) .vd-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media (max-width:560px){.vd-panels:not(.vd-tiers) .vd-kpis{grid-template-columns:minmax(0,1fr);}}
