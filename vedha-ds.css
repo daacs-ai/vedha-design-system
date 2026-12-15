@@ -85,9 +85,14 @@
 .vds-chartview button:focus-visible, .vds-chartview select:focus-visible, .vds-chartview input:focus-visible {
   outline: 2px solid var(--vds-accent); outline-offset: 2px; }
 
-.vds-body { min-width: 0; position: relative; transition: opacity .15s; }
+.vds-body { min-width: 0; position: relative; transition: opacity .15s; flex: 1 1 auto; display: flex; flex-direction: column; }
 .vds-body[data-loading="true"] { opacity: .45; pointer-events: none; }
-.vds-plot { position: relative; min-width: 0; }
+.vds-plot { position: relative; min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+/* The chart's box takes whatever height its section has to spare (a taller card in the same row, a fixed-height cell);
+   with none to spare it is its natural height (set by the script as min-height). The drawing is absolute, so its size
+   never pushes the box: it is drawn to the box's size, one unit to a pixel. */
+.vds-svgslot.vds-fill { position: relative; flex: 1 1 auto; }
+.vds-svgslot.vds-fill > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vds-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
 .vds-plot text { fill: var(--vds-muted); font-size: 11px; font-family: inherit; }
 .vds-plot .vds-axis { stroke: var(--vds-axis); stroke-width: 1; }
@@ -201,6 +206,9 @@
 
 /* a goal takes a full row; the card answers to its own width (a narrow pane, 200% zoom), not the viewport's */
 .vds-chartview { container-type: inline-size; }
+/* the cell a card sits in (a grid or flex item) passes the row's height on to the card, and the card to its chart */
+.vds-cell { display: flex; flex-direction: column; min-width: 0; }
+.vds-cell > .vds-chartview { flex: 1 1 auto; }
 .vds-chartview[data-role="goal"] { grid-column: 1 / -1; }
 @container (max-width: 420px) {
   .vds-head { align-items: flex-start; }

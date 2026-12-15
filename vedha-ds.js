@@ -160,13 +160,17 @@
   }
 
   // ── Plots ───────────────────────────────────────────────────────────────────────────────────────────────────
-  // The drawing's own size is the card's width, so a chart in a narrow card is as tall as in a wide one, not a thin strip
-  // (a fixed 640 x 230 box scaled to 300px is 108px high). Plot sets these from its host just before it builds.
-  let W = 640, H = 230;
+  // The drawing's own size is the size of the box it is drawn in, one unit to a pixel, so text stays the same size on a
+  // phone and on a wide screen and the plot gets the room: wider in a wide card, taller in a tall one. HN is the height it
+  // has with no spare room (a 0.4 ratio, 220 to 520; a headline chart 0.3, 150 to 340); H is the height of the box when its
+  // section gives it more (a taller neighbour in the same row, a fixed-height cell). Plot sets these from its slot just
+  // before it builds.
+  let W = 640, H = 230, HN = 230;
   const M = { l: 58, r: 14, t: 12, b: 30 };
-  function fit(width, zoom) {
-    W = Math.max(300, Math.min(960, Math.round(width)));
-    H = zoom === "headline" ? Math.max(150, Math.min(220, Math.round(W * 0.3))) : Math.max(220, Math.min(340, Math.round(W * 0.4)));   // a headline chart is thinner
+  function fit(width, zoom, avail) {
+    W = Math.max(300, Math.min(1600, Math.round(width)));
+    HN = zoom === "headline" ? Math.max(150, Math.min(340, Math.round(W * 0.3))) : Math.max(220, Math.min(520, Math.round(W * 0.4)));   // a headline chart is thinner
+    H = avail > HN ? Math.min(900, Math.round(avail)) : HN;
   }
 
   function scaleOf(chart, vals) {
@@ -318,7 +322,7 @@
     const pts = chart.points || [], n = pts.length, X = xAt(n);
     const vals = pts.flatMap((p) => [p.jump, p.jump_hi]).filter(fin);
     if (!vals.length) return null;
-    const h = Math.max(140, Math.round(H * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
+    const h = Math.max(140, Math.round(HN * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
     const sc = { y: (v) => top + (1 - v / topV) * (h - top - M.b) };
     const svg = sv("svg", { viewBox: `0 0 ${W} ${h}` }), stops = [[]];
     [0, topV / 2, topV].forEach((v, i) => svg.append(sv("line", { class: i ? "vds-grid" : "vds-axis", x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v) }),
@@ -414,8 +418,15 @@
     // An XMR chart names its lines at the right edge when the card is wide enough; the moving range is drawn under it
     // when the page asks (opts.movingRange). Both are built at the same width and margins as the chart.
     const xmr = chart.kind === "control" && (chart.points || []).some((p) => fin(p.lo));
+    const fill = chart.kind !== "bars" && chart.kind !== "funnel";   // bars grow with their rows, not with the room
+    const slot = el("div", { class: "vds-svgslot" + (fill ? " vds-fill" : "") }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
     const make = () => {
-      fit(host.clientWidth > 0 ? host.clientWidth : 640, chart.zoom);
+      const w = slot.clientWidth || host.clientWidth;
+      fit(w > 0 ? w : 640, chart.zoom, 0);
+      if (fill && w > 0) {   // the slot is at least its natural height; what it is given beyond that is the spare room
+        slot.style.minHeight = HN + "px";
+        fit(w, chart.zoom, slot.clientHeight);
+      }
       M.r = xmr && W >= 560 ? 108 : 14;
       const res = build();
       if (res && xmr && opts && opts.movingRange) res.mr = movingRange(chart);
@@ -426,7 +437,6 @@
     const initial = first && first.svg ? first : (chart.kind === "lines" ? first : null);
     if (!initial) return null;
     const summaryId = nextId("vds-sum"), summary = el("p", { class: "vds-sr", id: summaryId }, describe(chart));
-    const slot = el("div", { class: "vds-svgslot" }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
     host.append(summary, slot, mrSlot);
     const clean = (svg) => {   // the safety net: nothing with a non-number in it is drawn
       for (const node of [...svg.querySelectorAll("*")]) if ([...node.attributes].some((a) => /NaN|Infinity/.test(a.value))) node.remove();
@@ -447,8 +457,11 @@
     draw(initial);
     if (chart.kind === "lines") host.append(legendKey(chart, host, () => draw(make()), rich));
     if (global.ResizeObserver) {   // drawn while detached, or the card changed width: draw again at the width it has
-      let last = host.clientWidth;
-      new ResizeObserver(() => { const w = host.clientWidth; if (w > 0 && Math.abs(w - last) > 12) { last = w; draw(make()); } }).observe(host);
+      let lastW = slot.clientWidth, lastH = slot.clientHeight;
+      new ResizeObserver(() => {
+        const w = slot.clientWidth, h = slot.clientHeight;
+        if (w > 0 && (Math.abs(w - lastW) > 12 || (fill && Math.abs(h - lastH) > 12))) { lastW = w; draw(make()); lastH = slot.clientHeight; }
+      }).observe(slot);
     }
     return host;
   }
@@ -909,6 +922,7 @@
       movingRange: false };
     const root = el("section", { class: "vds-chartview", "data-kind": chart.kind || "unknown", "data-role": chart.role || null, "data-zoom": chart.zoom || null, "data-source": opts.source || null });
     container.replaceChildren(root);
+    container.classList.add("vds-cell");
 
     // A review's zoom (full or headline) is laid out here, so it holds in whatever host places the card: the nearest grid the
     // card sits in is given readable tracks (class vds-zoomgrid, see the css), a goal of a full altitude takes a row, and the
