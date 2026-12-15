@@ -782,7 +782,7 @@ let wrap = root, grid = null;
 for (let i = 0; i < 4 && wrap.parentElement && !grid; i++) { if (isGrid(wrap.parentElement)) grid = wrap.parentElement; else wrap = wrap.parentElement; }
 if (!grid) return;
 grid.classList.add("vds-zoomgrid"); grid.dataset.vdsZoom = chart.zoom;
-wrap.style.gridColumn = chart.zoom === "full" && chart.role === "goal" ? "1 / -1" : "";
+wrap.style.gridColumn = chart.role === "goal" ? "1 / -1" : "";
 for (let a = grid, i = 0; a.parentElement && i < 4; a = a.parentElement, i++) if (isGrid(a.parentElement)) { a.style.gridColumn = "1 / -1"; break; }
 }
 if (chart.zoom && global.ResizeObserver) new ResizeObserver(place).observe(root);
