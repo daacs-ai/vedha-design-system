@@ -85,9 +85,14 @@
 .vds-chartview button:focus-visible, .vds-chartview select:focus-visible, .vds-chartview input:focus-visible {
   outline: 2px solid var(--vds-accent); outline-offset: 2px; }
 
-.vds-body { min-width: 0; position: relative; transition: opacity .15s; }
+.vds-body { min-width: 0; position: relative; transition: opacity .15s; flex: 1 1 auto; display: flex; flex-direction: column; }
 .vds-body[data-loading="true"] { opacity: .45; pointer-events: none; }
-.vds-plot { position: relative; min-width: 0; }
+.vds-plot { position: relative; min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+/* The chart's box takes whatever height its section has to spare (a taller card in the same row, a fixed-height cell);
+   with none to spare it is its natural height (set by the script as min-height). The drawing is absolute, so its size
+   never pushes the box: it is drawn to the box's size, one unit to a pixel. */
+.vds-svgslot.vds-fill { position: relative; flex: 1 1 auto; }
+.vds-svgslot.vds-fill > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vds-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
 .vds-plot text { fill: var(--vds-muted); font-size: 11px; font-family: inherit; }
 .vds-plot .vds-axis { stroke: var(--vds-axis); stroke-width: 1; }
@@ -201,6 +206,9 @@
 
 /* a goal takes a full row; the card answers to its own width (a narrow pane, 200% zoom), not the viewport's */
 .vds-chartview { container-type: inline-size; }
+/* the cell a card sits in (a grid or flex item) passes the row's height on to the card, and the card to its chart */
+.vds-cell { display: flex; flex-direction: column; min-width: 0; }
+.vds-cell > .vds-chartview { flex: 1 1 auto; }
 .vds-chartview[data-role="goal"] { grid-column: 1 / -1; }
 @container (max-width: 420px) {
   .vds-head { align-items: flex-start; }
@@ -223,7 +231,9 @@
 /* Trend: a word-sized line under a card's value. Colour is the system's own: the line the first series, the band a trace of the text
    colour, a period outside its normal the bad colour as a triangle. The aspect is kept (width 100%, height auto) so the dots stay round. */
 .vds-trend { margin: 0; padding: 0; display: block; min-width: 0; position: relative; }
-.vds-trend-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+/* drawn to its box, one unit to a pixel: the box is at least its natural height (set by the script), and the drawing is absolute, so
+   a taller drawing never pushes its own box */
+.vds-trend-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .vds-trend-grid { stroke: var(--vds-line); stroke-width: 1; shape-rendering: crispEdges; }
 .vds-trend-axis { fill: var(--vds-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .vds-trend-line { fill: none; stroke: var(--vds-series1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -238,10 +248,10 @@
 .vds-trend:focus-within .vds-trend-svg:focus-visible { outline: 2px solid var(--vds-series1); outline-offset: 2px; border-radius: 4px; }
 /* A card with a trend: its words, then the chart below them, so a row of cards reads as a grid. A card that is alone in its row has
    room, so there its words sit left and the chart right. */
-.vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; align-content: start; }
+.vds-trend-card, .vd-kpi.vds-trend-card { display: grid; gap: 12px; grid-template-rows: auto 1fr; }   /* the chart takes the card's spare height */
 .vds-trend-card > .vds-trend-text { display: grid; gap: 4px; min-width: 0; }
-.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; align-items: center; align-content: center; }
-@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); } }
+.vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-column: 1 / -1; grid-template-columns: minmax(200px, 2fr) minmax(260px, 3fr); gap: 8px 28px; grid-template-rows: auto; align-items: center; align-content: center; }
+@media (max-width: 640px) { .vds-kpis > .vds-trend-card:only-child, .vd-kpis > .vd-kpi.vds-trend-card:only-child, .vd-kpis > .vd-kpi.vd-rollup.vds-trend-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: stretch; align-content: stretch; } }
 
 /* controls read at 4.5:1 even where the host's muted text is dimmer */
 .vds-seg button, .vds-btn { color: color-mix(in srgb, var(--vds-fg) 80%, var(--vds-surface)); }

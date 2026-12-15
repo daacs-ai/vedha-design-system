@@ -126,11 +126,12 @@ const nr = to[0], ni = to[1] === null ? Math.min(i, rows[nr].length - 1) : to[1]
 show(nr, ni, true);
 });
 }
-let W = 640, H = 230;
+let W = 640, H = 230, HN = 230;
 const M = { l: 58, r: 14, t: 12, b: 30 };
-function fit(width, zoom) {
-W = Math.max(300, Math.min(960, Math.round(width)));
-H = zoom === "headline" ? Math.max(150, Math.min(220, Math.round(W * 0.3))) : Math.max(220, Math.min(340, Math.round(W * 0.4)));
+function fit(width, zoom, avail) {
+W = Math.max(300, Math.min(1600, Math.round(width)));
+HN = zoom === "headline" ? Math.max(150, Math.min(340, Math.round(W * 0.3))) : Math.max(220, Math.min(520, Math.round(W * 0.4)));
+H = avail > HN ? Math.min(900, Math.round(avail)) : HN;
 }
 function scaleOf(chart, vals) {
 vals = vals.filter(fin);
@@ -261,7 +262,7 @@ function movingRange(chart) {
 const pts = chart.points || [], n = pts.length, X = xAt(n);
 const vals = pts.flatMap((p) => [p.jump, p.jump_hi]).filter(fin);
 if (!vals.length) return null;
-const h = Math.max(140, Math.round(H * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
+const h = Math.max(140, Math.round(HN * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
 const sc = { y: (v) => top + (1 - v / topV) * (h - top - M.b) };
 const svg = sv("svg", { viewBox: `0 0 ${W} ${h}` }), stops = [[]];
 [0, topV / 2, topV].forEach((v, i) => svg.append(sv("line", { class: i ? "vds-grid" : "vds-axis", x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v) }),
@@ -348,8 +349,16 @@ const rich = !!(opts && opts.redundantCues);
 const build = { control: () => line(chart, true), line: () => line(chart, false), lines: () => lines(chart, host, rich), bars: () => bars(chart), funnel: () => bars(chart) }[chart.kind];
 if (!build || !(chart.series || chart.points || []).length) return null;
 const xmr = chart.kind === "control" && (chart.points || []).some((p) => fin(p.lo));
+const fill = chart.kind !== "bars" && chart.kind !== "funnel";
+const slot = el("div", { class: "vds-svgslot" + (fill ? " vds-fill" : "") }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
 const make = () => {
-fit(host.clientWidth > 0 ? host.clientWidth : 640, chart.zoom);
+const w = slot.clientWidth || host.clientWidth;
+fit(w > 0 ? w : 640, chart.zoom, 0);
+if (fill && w > 0) {
+const k = Math.min(1, w / W);
+slot.style.minHeight = Math.round(HN * k) + "px";
+fit(w, chart.zoom, slot.clientHeight / k);
+}
 M.r = xmr && W >= 560 ? 108 : 14;
 const res = build();
 if (res && xmr && opts && opts.movingRange) res.mr = movingRange(chart);
@@ -360,7 +369,6 @@ const first = make();
 const initial = first && first.svg ? first : (chart.kind === "lines" ? first : null);
 if (!initial) return null;
 const summaryId = nextId("vds-sum"), summary = el("p", { class: "vds-sr", id: summaryId }, describe(chart));
-const slot = el("div", { class: "vds-svgslot" }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
 host.append(summary, slot, mrSlot);
 const clean = (svg) => {
 for (const node of [...svg.querySelectorAll("*")]) if ([...node.attributes].some((a) => /NaN|Infinity/.test(a.value))) node.remove();
@@ -381,8 +389,11 @@ Interactive(host, res.mr.svg, res.mr.stops, `${chart.title || "Chart"}, moving r
 draw(initial);
 if (chart.kind === "lines") host.append(legendKey(chart, host, () => draw(make()), rich));
 if (global.ResizeObserver) {
-let last = host.clientWidth;
-new ResizeObserver(() => { const w = host.clientWidth; if (w > 0 && Math.abs(w - last) > 12) { last = w; draw(make()); } }).observe(host);
+let lastW = slot.clientWidth, lastH = slot.clientHeight;
+new ResizeObserver(() => {
+const w = slot.clientWidth, h = slot.clientHeight;
+if (w > 0 && (Math.abs(w - lastW) > 12 || (fill && Math.abs(h - lastH) > 12))) { lastW = w; draw(make()); lastH = slot.clientHeight; }
+}).observe(slot);
 }
 return host;
 }
@@ -677,26 +688,29 @@ container.classList.add("vds-kpis");
 return tiles.length;
 }
 const TH = 168, TM = { l: 46, r: 12, t: 12, b: 26 }, TMIN = 220;
+const trendH = (tw) => Math.max(TH, Math.min(300, Math.round(tw * 0.42)));
 const monthOf = (x) => String(x).split(" ")[0];
 const yearOf = (x) => String(x).split(" ")[1] || "";
-function trendSvg(trend, pts, TW) {
+function trendSvg(trend, pts, TW, th) {
 const ys = pts.map((p) => p.y);
 const ticks = ((trend && trend.ticks) || []).filter((t) => fin(t.y));
 let lo = Math.min(...ys, ...ticks.map((t) => t.y)), hi = Math.max(...ys, ...ticks.map((t) => t.y));
 if (lo === hi) { lo -= 1; hi += 1; }
-const iw = TW - TM.l - TM.r, ih = TH - TM.t - TM.b;
+const iw = TW - TM.l - TM.r, ih = th - TM.t - TM.b;
 const IN = 18;
 const X = (i) => TM.l + IN + (pts.length === 1 ? (iw - 2 * IN) / 2 : (i * (iw - 2 * IN)) / (pts.length - 1));
 const Y = (v) => TM.t + (1 - (v - lo) / (hi - lo)) * ih;
-const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${TH}`, width: TW, height: TH, focusable: "false" });
+const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${th}`, width: TW, height: th, focusable: "false" });
 (ticks.length ? ticks : [{ y: lo, shown: String(lo) }, { y: hi, shown: String(hi) }]).forEach((t) => {
 svg.append(sv("line", { class: "vds-trend-grid", x1: TM.l, x2: TW - TM.r, y1: Y(t.y), y2: Y(t.y) }));
 svg.append(sv("text", { class: "vds-trend-axis vds-trend-ylab", x: TM.l - 8, y: Y(t.y), "text-anchor": "end", "dominant-baseline": "central" }, t.shown !== undefined ? t.shown : String(t.y)));
 });
 const roomy = (iw - 2 * IN) / Math.max(pts.length - 1, 1) >= 46;
+const gap = pts.length > 1 ? (iw - 2 * IN) / (pts.length - 1) : iw, every = Math.max(1, Math.ceil(32 / gap));
 pts.forEach((p, i) => {
+if ((pts.length - 1 - i) % every) return;
 const newYear = i > 0 && yearOf(p.x) !== yearOf(pts[i - 1].x);
-svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: TH - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
+svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: th - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
 });
 svg.append(sv("path", { class: "vds-trend-line", d: pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.y)}`).join(" ") }));
 const stops = [];
@@ -718,12 +732,14 @@ const first = pts[0], last = pts[pts.length - 1];
 const said = (trend && trend.words) || `${first.shown !== undefined ? first.shown : first.y} in ${first.x} to ${last.shown !== undefined ? last.shown : last.y} in ${last.x}`;
 const label = `${(opts && opts.label) ? opts.label + ": " : ""}${said}`;
 const fig = el("figure", { class: "vds-trend", role: "group", "aria-label": label });
-let drawn = 0;
+let drawnW = 0, drawnH = 0;
 const draw = (w) => {
-const tw = Math.max(TMIN, Math.round(w));
-if (tw === drawn) return;
-drawn = tw;
-const { svg, stops } = trendSvg(trend, pts, tw);
+const tw = Math.max(TMIN, Math.round(w)), k = Math.min(1, w / tw), nat = trendH(tw);
+fig.style.minHeight = Math.round(nat * k) + "px";
+const room = fig.clientHeight / k, th = room > nat ? Math.min(520, Math.round(room)) : nat;
+if (tw === drawnW && th === drawnH) return;
+drawnW = tw; drawnH = th;
+const { svg, stops } = trendSvg(trend, pts, tw, th);
 const old = fig.querySelector(".vds-trend-svg");
 if (old) old.replaceWith(svg); else fig.prepend(svg);
 Interactive(fig, svg, [stops], label);
@@ -758,6 +774,7 @@ state: null, note: null, seq: 0, fields: null, timer: null, good: chart.pivot ? 
 movingRange: false };
 const root = el("section", { class: "vds-chartview", "data-kind": chart.kind || "unknown", "data-role": chart.role || null, "data-zoom": chart.zoom || null, "data-source": opts.source || null });
 container.replaceChildren(root);
+container.classList.add("vds-cell");
 const isGrid = (e) => !!e && getComputedStyle(e).display === "grid";
 function place() {
 if (!chart.zoom || !root.isConnected) return;

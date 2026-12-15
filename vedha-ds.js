@@ -160,13 +160,17 @@
   }
 
   // ── Plots ───────────────────────────────────────────────────────────────────────────────────────────────────
-  // The drawing's own size is the card's width, so a chart in a narrow card is as tall as in a wide one, not a thin strip
-  // (a fixed 640 x 230 box scaled to 300px is 108px high). Plot sets these from its host just before it builds.
-  let W = 640, H = 230;
+  // The drawing's own size is the size of the box it is drawn in, one unit to a pixel, so text stays the same size on a
+  // phone and on a wide screen and the plot gets the room: wider in a wide card, taller in a tall one. HN is the height it
+  // has with no spare room (a 0.4 ratio, 220 to 520; a headline chart 0.3, 150 to 340); H is the height of the box when its
+  // section gives it more (a taller neighbour in the same row, a fixed-height cell). Plot sets these from its slot just
+  // before it builds.
+  let W = 640, H = 230, HN = 230;
   const M = { l: 58, r: 14, t: 12, b: 30 };
-  function fit(width, zoom) {
-    W = Math.max(300, Math.min(960, Math.round(width)));
-    H = zoom === "headline" ? Math.max(150, Math.min(220, Math.round(W * 0.3))) : Math.max(220, Math.min(340, Math.round(W * 0.4)));   // a headline chart is thinner
+  function fit(width, zoom, avail) {
+    W = Math.max(300, Math.min(1600, Math.round(width)));
+    HN = zoom === "headline" ? Math.max(150, Math.min(340, Math.round(W * 0.3))) : Math.max(220, Math.min(520, Math.round(W * 0.4)));   // a headline chart is thinner
+    H = avail > HN ? Math.min(900, Math.round(avail)) : HN;
   }
 
   function scaleOf(chart, vals) {
@@ -318,7 +322,7 @@
     const pts = chart.points || [], n = pts.length, X = xAt(n);
     const vals = pts.flatMap((p) => [p.jump, p.jump_hi]).filter(fin);
     if (!vals.length) return null;
-    const h = Math.max(140, Math.round(H * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
+    const h = Math.max(140, Math.round(HN * 0.6)), top = M.t, topV = Math.max(...vals) * 1.1 || 1;
     const sc = { y: (v) => top + (1 - v / topV) * (h - top - M.b) };
     const svg = sv("svg", { viewBox: `0 0 ${W} ${h}` }), stops = [[]];
     [0, topV / 2, topV].forEach((v, i) => svg.append(sv("line", { class: i ? "vds-grid" : "vds-axis", x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v) }),
@@ -414,8 +418,16 @@
     // An XMR chart names its lines at the right edge when the card is wide enough; the moving range is drawn under it
     // when the page asks (opts.movingRange). Both are built at the same width and margins as the chart.
     const xmr = chart.kind === "control" && (chart.points || []).some((p) => fin(p.lo));
+    const fill = chart.kind !== "bars" && chart.kind !== "funnel";   // bars grow with their rows, not with the room
+    const slot = el("div", { class: "vds-svgslot" + (fill ? " vds-fill" : "") }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
     const make = () => {
-      fit(host.clientWidth > 0 ? host.clientWidth : 640, chart.zoom);
+      const w = slot.clientWidth || host.clientWidth;
+      fit(w > 0 ? w : 640, chart.zoom, 0);
+      if (fill && w > 0) {   // the slot is at least its natural height; what it is given beyond that is the spare room
+        const k = Math.min(1, w / W);   // a card narrower than the drawing's minimum shows it scaled down, and its box with it
+        slot.style.minHeight = Math.round(HN * k) + "px";
+        fit(w, chart.zoom, slot.clientHeight / k);
+      }
       M.r = xmr && W >= 560 ? 108 : 14;
       const res = build();
       if (res && xmr && opts && opts.movingRange) res.mr = movingRange(chart);
@@ -426,7 +438,6 @@
     const initial = first && first.svg ? first : (chart.kind === "lines" ? first : null);
     if (!initial) return null;
     const summaryId = nextId("vds-sum"), summary = el("p", { class: "vds-sr", id: summaryId }, describe(chart));
-    const slot = el("div", { class: "vds-svgslot" }), mrSlot = el("div", { class: "vds-svgslot vds-mr" });
     host.append(summary, slot, mrSlot);
     const clean = (svg) => {   // the safety net: nothing with a non-number in it is drawn
       for (const node of [...svg.querySelectorAll("*")]) if ([...node.attributes].some((a) => /NaN|Infinity/.test(a.value))) node.remove();
@@ -447,8 +458,11 @@
     draw(initial);
     if (chart.kind === "lines") host.append(legendKey(chart, host, () => draw(make()), rich));
     if (global.ResizeObserver) {   // drawn while detached, or the card changed width: draw again at the width it has
-      let last = host.clientWidth;
-      new ResizeObserver(() => { const w = host.clientWidth; if (w > 0 && Math.abs(w - last) > 12) { last = w; draw(make()); } }).observe(host);
+      let lastW = slot.clientWidth, lastH = slot.clientHeight;
+      new ResizeObserver(() => {
+        const w = slot.clientWidth, h = slot.clientHeight;
+        if (w > 0 && (Math.abs(w - lastW) > 12 || (fill && Math.abs(h - lastH) > 12))) { lastW = w; draw(make()); lastH = slot.clientHeight; }
+      }).observe(slot);
     }
     return host;
   }
@@ -820,27 +834,32 @@
   // Trend: a plain line chart of a metric over a few months. Value axis (round ticks, gridlines) on the left, a month under every
   // point, a dot on every month, the latest one emphasised, a month outside its normal range in the bad colour. Hover, touch or
   // arrow keys show a tooltip (month, value, and where it sits). Drawn at the width it is shown at, so dots stay dots.
+  // TH is its natural height at the narrowest; wider, it is 0.42 of the width up to 300, so a wide card gets a taller chart and not a
+  // long flat one. Its box is at least that, and takes whatever height the card has to spare (a taller neighbour in the row).
   const TH = 168, TM = { l: 46, r: 12, t: 12, b: 26 }, TMIN = 220;
+  const trendH = (tw) => Math.max(TH, Math.min(300, Math.round(tw * 0.42)));
   const monthOf = (x) => String(x).split(" ")[0];
   const yearOf = (x) => String(x).split(" ")[1] || "";
-  function trendSvg(trend, pts, TW) {
+  function trendSvg(trend, pts, TW, th) {
     const ys = pts.map((p) => p.y);
     const ticks = ((trend && trend.ticks) || []).filter((t) => fin(t.y));
     let lo = Math.min(...ys, ...ticks.map((t) => t.y)), hi = Math.max(...ys, ...ticks.map((t) => t.y));
     if (lo === hi) { lo -= 1; hi += 1; }
-    const iw = TW - TM.l - TM.r, ih = TH - TM.t - TM.b;
+    const iw = TW - TM.l - TM.r, ih = th - TM.t - TM.b;
     const IN = 18;   // the first and last month sit inside the axes, not on them
     const X = (i) => TM.l + IN + (pts.length === 1 ? (iw - 2 * IN) / 2 : (i * (iw - 2 * IN)) / (pts.length - 1));
     const Y = (v) => TM.t + (1 - (v - lo) / (hi - lo)) * ih;
-    const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${TH}`, width: TW, height: TH, focusable: "false" });
+    const svg = sv("svg", { class: "vds-trend-svg", viewBox: `0 0 ${TW} ${th}`, width: TW, height: th, focusable: "false" });
     (ticks.length ? ticks : [{ y: lo, shown: String(lo) }, { y: hi, shown: String(hi) }]).forEach((t) => {
       svg.append(sv("line", { class: "vds-trend-grid", x1: TM.l, x2: TW - TM.r, y1: Y(t.y), y2: Y(t.y) }));
       svg.append(sv("text", { class: "vds-trend-axis vds-trend-ylab", x: TM.l - 8, y: Y(t.y), "text-anchor": "end", "dominant-baseline": "central" }, t.shown !== undefined ? t.shown : String(t.y)));
     });
     const roomy = (iw - 2 * IN) / Math.max(pts.length - 1, 1) >= 46;   // the year only where a label has room for it; the tooltip always says it
+    const gap = pts.length > 1 ? (iw - 2 * IN) / (pts.length - 1) : iw, every = Math.max(1, Math.ceil(32 / gap));   // a label needs about 32px: in a narrow card every second or third month is named, the latest always
     pts.forEach((p, i) => {
+      if ((pts.length - 1 - i) % every) return;
       const newYear = i > 0 && yearOf(p.x) !== yearOf(pts[i - 1].x);
-      svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: TH - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
+      svg.append(sv("text", { class: "vds-trend-axis vds-trend-xlab", x: X(i), y: th - 8, "text-anchor": "middle" }, monthOf(p.x) + ((i === 0 || newYear) && roomy ? " " + yearOf(p.x).slice(2) : "")));
     });
     svg.append(sv("path", { class: "vds-trend-line", d: pts.map((p, i) => `${i ? "L" : "M"}${X(i)},${Y(p.y)}`).join(" ") }));
     const stops = [];
@@ -862,12 +881,14 @@
     const said = (trend && trend.words) || `${first.shown !== undefined ? first.shown : first.y} in ${first.x} to ${last.shown !== undefined ? last.shown : last.y} in ${last.x}`;
     const label = `${(opts && opts.label) ? opts.label + ": " : ""}${said}`;
     const fig = el("figure", { class: "vds-trend", role: "group", "aria-label": label });
-    let drawn = 0;
+    let drawnW = 0, drawnH = 0;
     const draw = (w) => {
-      const tw = Math.max(TMIN, Math.round(w));
-      if (tw === drawn) return;
-      drawn = tw;
-      const { svg, stops } = trendSvg(trend, pts, tw);
+      const tw = Math.max(TMIN, Math.round(w)), k = Math.min(1, w / tw), nat = trendH(tw);   // k: narrower than the minimum, shown scaled down
+      fig.style.minHeight = Math.round(nat * k) + "px";
+      const room = fig.clientHeight / k, th = room > nat ? Math.min(520, Math.round(room)) : nat;
+      if (tw === drawnW && th === drawnH) return;
+      drawnW = tw; drawnH = th;
+      const { svg, stops } = trendSvg(trend, pts, tw, th);
       const old = fig.querySelector(".vds-trend-svg");
       if (old) old.replaceWith(svg); else fig.prepend(svg);
       Interactive(fig, svg, [stops], label);
@@ -909,6 +930,7 @@
       movingRange: false };
     const root = el("section", { class: "vds-chartview", "data-kind": chart.kind || "unknown", "data-role": chart.role || null, "data-zoom": chart.zoom || null, "data-source": opts.source || null });
     container.replaceChildren(root);
+    container.classList.add("vds-cell");
 
     // A review's zoom (full or headline) is laid out here, so it holds in whatever host places the card: the nearest grid the
     // card sits in is given readable tracks (class vds-zoomgrid, see the css), a goal of a full altitude takes a row, and the
