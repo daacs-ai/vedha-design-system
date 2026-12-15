@@ -337,10 +337,10 @@
 .vds-model p { margin: 4px 0 0; color: var(--vds-fg); }
 
 /* A review's zoom is laid out by the cards themselves (ChartView.place), so it holds in any host: whatever grid the page puts
-   its charts in is given tracks that are never narrower than a readable chart and never more than two across; a goal of a full
-   altitude takes a row; the panel holding them takes its grid's width. No host class name is assumed. */
-.vds-zoomgrid.vds-zoomgrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(22rem, calc(50% - var(--vds-gap)))), 1fr)); gap: var(--vds-gap); align-items: start; }
-.vds-zoomgrid.vds-zoomgrid[data-vds-zoom="headline"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17rem, calc(50% - var(--vds-gap)))), 1fr)); }
+   its charts in is given two columns (one below 760px), never more: a percentage track size collapsed in some hosts and packed
+   four across. A goal of a full altitude takes a row; the panel holding them takes its grid's width. No host class name is assumed. */
+.vds-zoomgrid.vds-zoomgrid, .vds-zoomgrid.vds-zoomgrid[data-vds-zoom="headline"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vds-gap); align-items: start; }
+@media (max-width: 760px) { .vds-zoomgrid.vds-zoomgrid, .vds-zoomgrid.vds-zoomgrid[data-vds-zoom="headline"] { grid-template-columns: minmax(0, 1fr); } }
 /* a headline chart is a glance: its title, the latest period's badge and the line; the reading notes are a click away in the table */
 .vds-chartview[data-zoom="headline"] .vds-title { font-size: var(--vds-size); font-weight: 500; }
 .vds-chartview[data-zoom="headline"] :is(.vds-legend, .vds-signals, .vds-model, .vds-mr-toggle) { display: none; }

@@ -100,7 +100,8 @@ def test_a_reviews_layout_is_the_cards_own_and_assumes_no_host_class():
     js, css = (DS / "vedha-ds.js").read_text(), (DS / "vedha-ds.css").read_text()
     assert "vds-zoomgrid" in css and "vds-zoomgrid" in js and "getComputedStyle" in js   # read from the page's layout
     assert ".vd-charts" not in css and ".vd-panels" not in css and ":has(" not in css      # no host's class name, no selector guess
-    assert "min(100%, max(22rem" in css                                                    # never narrower than a readable chart
+    zoom = [l for l in css.splitlines() if l.startswith(".vds-zoomgrid")]
+    assert zoom and all("repeat(2, minmax(0, 1fr))" in zoom[0] for _ in [0]) and "auto-fill" not in zoom[0]   # two across at most, never packed four
 
 
 def test_a_headline_chart_has_a_footer_and_a_review_has_a_covers_note():
