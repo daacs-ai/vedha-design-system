@@ -171,9 +171,10 @@ if (pts.some((p) => p.maturity === 'in_flight')) lg.append(document.createTextNo
 if (lg.childNodes.length) box.append(lg);
 }
 const asTable = new Set();
-const short = (unit, v) => {
+const short = (unit, v, money) => {
 if (v === null || v === undefined) return '\u2014';
 if (unit === 'percent' || unit === 'pct') return d3.format('.1%')(v);
+if ((unit === 'usd' || unit === '$') && money) return new Intl.NumberFormat(money.format === 'en-IN' ? 'en-IN' : 'en-US', { style: 'currency', currency: money.currency || 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(v);
 if (unit === 'usd' || unit === '$') { const a = Math.abs(v); return (v < 0 ? '-' : '') + '$' + (a >= 1e6 ? d3.format('.2f')(a / 1e6) + 'M' : a >= 1e3 ? d3.format('.1f')(a / 1e3) + 'K' : d3.format('.0f')(a)); }
 return d3.format(',~r')(Math.round(v * 100) / 100);
 };
@@ -215,7 +216,7 @@ xs.forEach((x) => {
 const tr = el('tr'); tr.append(el('td', null, x === null ? '\u2014' : x));
 const keys = [timed ? xs.indexOf(x) : String(x)];
 bySeries.forEach((se) => {
-const p = at(se, x), td = el('td', 'vd-num' + (p && OUT(p.status) ? ' vd-out-text' : '') + (p && p.maturity === 'in_flight' ? ' vd-soft' : ''), p ? (p.shown || short(ch.unit, p.y)) : '\u2014');
+const p = at(se, x), td = el('td', 'vd-num' + (p && OUT(p.status) ? ' vd-out-text' : '') + (p && p.maturity === 'in_flight' ? ' vd-soft' : ''), p ? (p.shown || short(ch.unit, p.y, ch.money)) : '\u2014');
 if (p) mark(td, p, 'shown');
 keys.push(p ? p.y : null);
 tr.append(td);
@@ -223,7 +224,7 @@ tr.append(td);
 if (banded) {
 const p = at(bySeries[0], x);
 keys.push(p ? p.lo : null, p ? p.hi : null);
-[['lo', p && p.lo], ['hi', p && p.hi]].forEach(([f, v]) => { const td = el('td', 'vd-num', short(ch.unit, v === undefined ? null : v)); if (p && v !== null && v !== undefined) mark(td, p, f); tr.append(td); });
+[['lo', p && p.lo], ['hi', p && p.hi]].forEach(([f, v]) => { const td = el('td', 'vd-num', short(ch.unit, v === undefined ? null : v, ch.money)); if (p && v !== null && v !== undefined) mark(td, p, f); tr.append(td); });
 }
 if (judged) { const p = at(bySeries[0], x); keys.push(p && p.status ? word(p.status) : ''); tr.append(el('td', p && OUT(p.status) ? 'vd-out-text' : null, p && p.status ? word(p.status) + (p.maturity === 'in_flight' ? ' \u00b7 still settling' : '') : '')); }
 tr._keys = keys; body.append(tr);
