@@ -35,13 +35,15 @@
 
   // ── Formatting: the one place the page formats a number. A limit has no `shown`, so it takes the chart's unit. ──
   const NF = {};
-  function nf(key, opts) { return NF[key] || (NF[key] = new Intl.NumberFormat("en-US", opts)); }
-  function fmtUnit(unit, x) {
+  function nf(key, opts, locale = "en-US") { return NF[locale + key] || (NF[locale + key] = new Intl.NumberFormat(locale, opts)); }
+  // `money` is the engine's `chart.money` ({currency, format}), sent only when the business is not USD / en-US.
+  function fmtUnit(unit, x, money) {
+    const locale = money && money.format === "en-IN" ? "en-IN" : "en-US", currency = (money && money.currency) || "USD";
     if (!fin(x)) return "–";
-    if (unit === "percent") return nf("pct", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+    if (unit === "percent") return nf("pct", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale).format(x);
     const a = Math.abs(x), digits = a >= 1e6 ? 2 : a >= 1000 ? 1 : 2;
-    if (unit === "usd") return nf("usd" + digits, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: digits }).format(x);
-    const t = nf("n" + digits, { notation: "compact", maximumFractionDigits: digits }).format(x);
+    if (unit === "usd") return nf(currency + digits, { style: "currency", currency, notation: "compact", maximumFractionDigits: digits }, locale).format(x);
+    const t = nf("n" + digits, { notation: "compact", maximumFractionDigits: digits }, locale).format(x);
     return unit === "days" ? t + " days" : t;
   }
   const statusWords = (s) => (s === "below" ? "below its normal" : s === "above" ? "above its normal" : "inside its normal");
@@ -188,7 +190,7 @@
     for (let i = 0; i <= 3; i++) {
       const v = sc.lo + ((sc.hi - sc.lo) * i) / 3, y = sc.y(v);
       svg.append(sv("line", { class: i === 0 ? "vds-axis" : "vds-grid", x1: M.l, x2: W - M.r, y1: y, y2: y }),
-        sv("text", { x: M.l - 6, y: y + 4, "text-anchor": "end" }, fmtUnit(chart.unit, v)));
+        sv("text", { x: M.l - 6, y: y + 4, "text-anchor": "end" }, fmtUnit(chart.unit, v, chart.money)));
     }
     const step = Math.ceil(n / 8);
     for (let i = 0; i < n; i += step) svg.append(sv("text", { x: xlabel(i), y: H - 8, "text-anchor": "middle" }, labels(i)));
@@ -252,8 +254,8 @@
 
   // The latest period's lines named at the right edge, as an XMR chart is read: limits, near-limit lines, average.
   // Labels closer than a line apart are pushed apart, so none sits on another.
-  function edgeLabels(svg, unit, p, sc, items) {
-    const at = items.filter(([k]) => fin(p[k])).map(([k, text, cls]) => ({ y: sc.y(p[k]), text: `${text} ${fmtUnit(unit, p[k])}`, cls }));
+  function edgeLabels(svg, chart, p, sc, items) {
+    const at = items.filter(([k]) => fin(p[k])).map(([k, text, cls]) => ({ y: sc.y(p[k]), text: `${text} ${fmtUnit(chart.unit, p[k], chart.money)}`, cls }));
     at.sort((a, b) => a.y - b.y).forEach((it, i) => { if (i && it.y - at[i - 1].y < 12) it.y = at[i - 1].y + 12; });
     at.forEach((it) => svg.append(sv("text", { class: it.cls, x: W - M.r + 6, y: it.y + 4 }, it.text)));
   }
@@ -304,7 +306,7 @@
       const x = Math.max(M.l, X(i) - half);
       svg.append(sv("line", { class: "vds-level", x1: x, x2: x, y1: M.t, y2: H - M.b }), sv("text", { class: "vds-level-text", x: x + 4, y: M.t + 10 }, "new level"));
     });
-    if (xmr && M.r > 40) edgeLabels(svg, chart.unit, [...pts].reverse().find((p) => fin(p.lo)), sc, LIMIT_LABELS);
+    if (xmr && M.r > 40) edgeLabels(svg, chart, [...pts].reverse().find((p) => fin(p.lo)), sc, LIMIT_LABELS);
     svg.append(sv("path", { class: "vds-line", d: pathOf(pts, (p, i) => `${X(i)},${sc.y(p.y)}`) }));
     pts.forEach((p, i) => {
       if (!fin(p.y)) return;
@@ -326,11 +328,11 @@
     const sc = { y: (v) => top + (1 - v / topV) * (h - top - M.b) };
     const svg = sv("svg", { viewBox: `0 0 ${W} ${h}` }), stops = [[]];
     [0, topV / 2, topV].forEach((v, i) => svg.append(sv("line", { class: i ? "vds-grid" : "vds-axis", x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v) }),
-      sv("text", { x: M.l - 6, y: sc.y(v) + 4, "text-anchor": "end" }, fmtUnit(chart.unit, v))));
+      sv("text", { x: M.l - 6, y: sc.y(v) + 4, "text-anchor": "end" }, fmtUnit(chart.unit, v, chart.money))));
     const step = Math.ceil(n / 8);
     for (let i = 0; i < n; i += step) svg.append(sv("text", { x: X(i), y: h - 8, "text-anchor": "middle" }, String(pts[i].x)));
     svg.append(sv("path", { class: "vds-center", d: limitPath(pts, X, sc, "jump_mean") }), sv("path", { class: "vds-limit", d: limitPath(pts, X, sc, "jump_hi") }));
-    if (M.r > 40) edgeLabels(svg, chart.unit, [...pts].reverse().find((p) => fin(p.jump_hi)), sc, [["jump_hi", "Jump limit", "vds-lab-limit"], ["jump_mean", "Average jump", "vds-lab-center"]]);
+    if (M.r > 40) edgeLabels(svg, chart, [...pts].reverse().find((p) => fin(p.jump_hi)), sc, [["jump_hi", "Jump limit", "vds-lab-limit"], ["jump_mean", "Average jump", "vds-lab-center"]]);
     const jumps = pts.map((p) => ({ x: p.x, y: p.jump, hi: p.jump_hi }));
     svg.append(sv("path", { class: "vds-line vds-mr-line", d: pathOf(jumps, (p, i) => `${X(i)},${sc.y(p.y)}`) }));
     jumps.forEach((p, i) => {
@@ -338,7 +340,7 @@
       const over = fin(p.hi) && p.y > p.hi;
       const d = marker("circle", X(i), sc.y(p.y), 3.5, { class: "vds-dot vds-mr-dot", "data-over": over || null });
       svg.append(d);
-      stops[0].push({ node: d, text: `${p.x}: a jump of ${fmtUnit(chart.unit, p.y)}` + (fin(p.hi) ? ` · limit ${fmtUnit(chart.unit, p.hi)}` : "") + (over ? " · past its limit" : "") });
+      stops[0].push({ node: d, text: `${p.x}: a jump of ${fmtUnit(chart.unit, p.y, chart.money)}` + (fin(p.hi) ? ` · limit ${fmtUnit(chart.unit, p.hi, chart.money)}` : "") + (over ? " · past its limit" : "") });
     });
     return { svg, stops };
   }
@@ -492,10 +494,10 @@
         const sig = signalOf(p), over = fin(p.jump) && fin(p.jump_hi) && p.jump > p.jump_hi;
         rows.push(el("tr", { "data-maturity": p.maturity || null, "data-signal": sig ? sig.key : null },
           cell(p.x), cell(p.shown, { "data-status": p.status || null, "data-signal": sig ? sig.key : null }),
-          ...(limits ? [cell(fmtUnit(chart.unit, p.lo)), cell(fmtUnit(chart.unit, p.hi)),
+          ...(limits ? [cell(fmtUnit(chart.unit, p.lo, chart.money)), cell(fmtUnit(chart.unit, p.hi, chart.money)),
             cell(p.maturity === "in_flight" ? "settling" : sig ? sig.words : statusWords(p.status))] : []),
           ...(signals ? [cell(sig ? sig.name : "", { "data-signal": sig ? sig.key : null })] : []),
-          ...(jumps ? [cell(fin(p.jump) ? fmtUnit(chart.unit, p.jump) + (over ? ` · past ${fmtUnit(chart.unit, p.jump_hi)}` : "") : "",
+          ...(jumps ? [cell(fin(p.jump) ? fmtUnit(chart.unit, p.jump, chart.money) + (over ? ` · past ${fmtUnit(chart.unit, p.jump_hi, chart.money)}` : "") : "",
             { "data-signal": over ? "jump" : null })] : [])));
       });
     }
@@ -804,7 +806,7 @@
     const glyph = last.status === "below" ? "▼" : last.status === "above" ? "▲" : "●";
     const spark = sc && pts.length > 1 ? sv("svg", { class: "vds-spark", viewBox: `0 0 ${W} 56`, preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" },
       sv("path", { d: pathOf(pts, (p, i) => `${X(i)},${4 + (sc.y(p.y) - M.t) / (H - M.t - M.b) * 48}`), class: "vds-spark-line" })) : null;
-    const limits = last.lo != null && last.hi != null ? `Normal ${fmtUnit(chart.unit, last.lo)} to ${fmtUnit(chart.unit, last.hi)}` : "";
+    const limits = last.lo != null && last.hi != null ? `Normal ${fmtUnit(chart.unit, last.lo, chart.money)} to ${fmtUnit(chart.unit, last.hi, chart.money)}` : "";
     return el("article", { class: "vds-kpi", "data-state": state, "data-source": chart.source || null, "aria-label": `${chart.title}: ${last.shown}, ${words}` },
       el("h3", { class: "vds-kpi-title" }, chart.title || ""),
       el("p", { class: "vds-kpi-value", "data-source": chart.source || null }, last.shown),

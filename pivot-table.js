@@ -6,10 +6,17 @@
 (function (global) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  function fmt(x, unit) {
+  // `money` is the engine's `view.money` ({currency, format}), sent only when the business is not USD / en-US.
+  function fmt(x, unit, money) {
     if (x === null || x === undefined) return "";
     if (unit === "%") return (x * 100).toFixed(1) + "%";
     const sign = x < 0 ? "-" : "", a = Math.abs(x);
+    if (money) {
+      const locale = money.format === "en-IN" ? "en-IN" : "en-US";
+      const style = unit === "$" ? { style: "currency", currency: money.currency || "USD" } : {};
+      const n = new Intl.NumberFormat(locale, { ...style, notation: "compact", maximumFractionDigits: 2 }).format(x);
+      return n + (unit === "$" ? "" : { days: " days", x: "x", months: " months" }[unit] || "");
+    }
     let t;
     if (a >= 1e9) t = (a / 1e9).toFixed(2) + "B";
     else if (a >= 1e6) t = (a / 1e6).toFixed(2) + "M";
@@ -72,7 +79,7 @@
     const bandText = (b) => {
       if (b.total) return b.value ? (view.columns.dims.includes("period") && !view.columns.dims.some((d) => d !== "period") ? "All periods" : "Total") : "";
       if (b.dim === "metric") return metrics[b.value].label;
-      if (b.dim === "period") return periodName(b.value, view.grain);
+      if (b.dim === "period") return (view.labels && view.labels.period && view.labels.period[b.value]) || periodName(b.value, view.grain);
       if (b.value === "" || b.value === null) return "(blank)";
       const declared = view.labels && view.labels[b.dim];
       return (declared && declared[b.value]) || words(b.value);
@@ -173,7 +180,7 @@
         const tr = el("tr", { class: n.level === 0 ? "pv-grand" : n.subtotal ? "pv-sub" : "" }, lab);
         n.values.forEach((x, i) => {
           const leaf = leaves[i];
-          const text = n.heading_only ? "" : x === null ? "–" : fmt(x, metrics[leaf.metric].unit) + (x !== null && !n.final[i] ? "*" : "");
+          const text = n.heading_only ? "" : x === null ? "–" : fmt(x, metrics[leaf.metric].unit, view.money) + (x !== null && !n.final[i] ? "*" : "");
           const isTot = leaf.total || leaf.subtotal;
           const style = heatmap && !isTot && !n.subtotal && n.level > 0 ? heat(x, view.meta.metrics[leaf.metric]) : null;
           tr.append(el("td", { class: isTot ? "pv-tot" : "", style }, n.rest ? "" : text || (n.heading_only ? "" : "–")));

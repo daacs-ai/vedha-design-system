@@ -1,5 +1,6 @@
 """The design system's own checks: tokens and contrast, the generated CSS, and what the components draw. Run: python -m pytest tests."""
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -162,3 +163,15 @@ def test_the_semantic_model_view_also_reads_a_cards_model():
     assert "model: cd.model ? JSON.stringify(cd.model)" in loader        # a card's model reaches its row
     assert "r.kind === 'card'" in fill and "r.workflow" in fill          # and fills the same cards a chart's does
     assert "innerHTML" not in fill
+
+
+def test_money_takes_the_engines_currency_and_stays_usd_without_it():
+    src = (DS / "vedha-ds.js").read_text()
+    fn = src[src.index("  const NF = {};"):src.index("  const statusWords")]
+    pivot = (DS / "pivot-table.js").read_text()
+    pv = pivot[pivot.index("  function fmt(x, unit, money) {"):pivot.index("  function periodName")]
+    js = ("const fin = Number.isFinite;" + fn + pv + 'const inr = { currency: "INR", format: "en-IN" };'
+          'console.log([fmtUnit("usd", 32000000, inr), fmtUnit("usd", 4010000), fmtUnit("usd", 250000, inr),'
+          ' fmt(32000000, "$", inr), fmt(4010000, "$")].join("|"))')
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "₹3.2Cr|$4.01M|₹2.5L|₹3.2Cr|$4.01M"
